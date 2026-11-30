@@ -489,6 +489,7 @@
           html += `
             <g transform="translate(${x}, ${y})">
               ${isCurr ? `<circle r="27" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+              <circle r="20" fill="var(--surface)"/>
               <circle r="20" fill="${fill}" stroke="${stroke}" stroke-width="${isCurr ? 3.8 : 2.8}"/>
               <text text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="var(--text)">${v}</text>
             </g>

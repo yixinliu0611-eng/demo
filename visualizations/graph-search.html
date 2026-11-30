@@ -429,7 +429,7 @@
         g.edges.forEach(e => {
           const isAct = frame.activeEdge === e.id;
           const isTree = treeSet.has(e.id);
-          const { d } = AppleLab.edgePath(g.points[e.u], g.points[e.v], e.bend, g.directed ? 22 : 0);
+          const { d } = AppleLab.edgePath(g.points[e.u], g.points[e.v], e.bend, g.directed ? 23 : 21, 21);
           let stroke = "var(--edge-muted)", sw = 2.2, dash = "", marker = "gs-muted", op = 0.85;
           if (isTree) {
             stroke = mode === "topo" ? "var(--edge-muted)" : "var(--green)";
@@ -457,9 +457,10 @@
           html += `
             <g transform="translate(${x}, ${y})">
               ${isCurr ? `<circle r="27" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+              <circle r="20" fill="var(--surface)"/>
               <circle r="20" fill="${fill}" stroke="${stroke}" stroke-width="${isCurr ? 3.8 : 2.6}"/>
               <text text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="var(--text)">${v}</text>
-              ${sub ? `<text y="31" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-2)">${sub}</text>` : ""}
+              ${sub ? `<rect x="-20" y="23" width="40" height="16" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/><text y="31" text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="600" fill="var(--text-2)">${sub}</text>` : ""}
             </g>
           `;
         });

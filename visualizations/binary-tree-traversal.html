@@ -389,6 +389,7 @@
           html += `
             <g transform="translate(${n.x}, ${n.y})">
               ${isCurr ? `<circle r="29" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+              <circle r="22" fill="var(--surface)"/>
               <circle r="22" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>
               <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="700" fill="var(--text)">${n.label}</text>
               ${orderNum >= 0 ? `

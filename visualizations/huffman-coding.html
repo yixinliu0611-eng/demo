@@ -325,6 +325,7 @@
 
           html += `
             <g transform="translate(${x}, ${y})">
+              <circle r="${r}" fill="var(--surface)"/>
               <circle r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isHl || isMerged ? 3.4 : 2.4}"/>
               <text text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="var(--text)">${node.weight}</text>
               ${isLeaf ? `<text y="30" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">${chDisp}</text>` : ""}
