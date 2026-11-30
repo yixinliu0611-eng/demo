@@ -3,1051 +3,558 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="在多张有向和无向图上逐步演示 PFS、Dijkstra 和 Floyd–Warshall。">
-  <title>最短路径实验室</title>
-  <style>
-:root {
-  color-scheme: light;
-  --paper: #eff3f4;
-  --surface: #fdfefb;
-  --ink: #1b2c38;
-  --muted: #48616d;
-  --line: #d0dce0;
-  --navy: #214f62;
-  --pale: #e2eef1;
-  --green: #17685a;
-  --mint: #dff1e9;
-  --orange: #a34425;
-  --warm: #ffe5d3;
-  --mono: "Cascadia Mono", Consolas, monospace;
-  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  background: var(--paper);
-  color: var(--ink);
-}
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body, h1, h2, p { margin: 0; }
-button, select, input { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: default; }
-button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
-code, pre, .num, .eyebrow, #step-count, .action-label { font-family: var(--mono); }
-.wrap { width: min(1160px, calc(100% - 54px)); margin-inline: auto; }
-.masthead { border-bottom: 1px solid var(--line); background: #f8faf8; }
-.header-inner { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.brand { display: flex; gap: .65rem; align-items: center; font-weight: 760; color: var(--navy); }
-.topic { font-size: .8rem; color: var(--muted); }
-.topic span { color: var(--orange); margin-inline: .25rem; }
-.intro { padding: 25px 0 22px; }
-.eyebrow { display: flex; align-items: center; gap: .5rem; color: var(--navy); font-size: .73rem; font-weight: 700; letter-spacing: .12em; }
-.eyebrow span { width: 22px; height: 2px; background: #5994a2; }
-h1 { font-size: clamp(2.6rem, 5.6vw, 4.45rem); line-height: 1.14; margin: .35rem 0 .48rem; letter-spacing: -.065em; font-weight: 820; }
-h1 span { color: var(--navy); }
-.intro > p:last-child { font-size: .9rem; line-height: 1.7; color: var(--muted); }
-.lab, .lesson, .village-result { border: 1px solid #c9d9dd; border-radius: 13px; background: var(--surface); }
-.lab { overflow: hidden; box-shadow: 0 8px 26px #18353d0c; }
-.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #e9f0f2; border-bottom: 1px solid var(--line); }
-.modes button { min-width: 0; display: flex; align-items: center; gap: .6rem; padding: 10px 15px 8px; border: 0; border-right: 1px solid var(--line); border-bottom: 3px solid transparent; background: transparent; color: var(--ink); text-align: left; }
-.modes button:last-child { border-right: 0; }
-.modes button:hover { background: #dce9ed; }
-.modes button[aria-pressed="true"] { border-bottom-color: var(--navy); background: #dcecf0; }
-.modes button:focus-visible { outline-offset: -4px; }
-.num { padding: 3px 5px; border: 1px solid #acc5cd; border-radius: 5px; color: var(--navy); font-size: .75rem; }
-.modes button[aria-pressed="true"] .num { color: #fff; background: var(--navy); border-color: var(--navy); }
-.modes strong, .modes small { display: block; }
-.modes strong { font-size: .97rem; overflow-wrap: anywhere; }
-.modes small { margin-top: .24rem; font-size: .73rem; color: var(--muted); }
-.settings { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: 8px 16px; background: #f7faf9; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .78rem; }
-.setting { display: flex; align-items: center; gap: .38rem; }
-.setting label { white-space: nowrap; }
-.setting select { color: var(--ink); border: 1px solid #acbec7; border-radius: 5px; background: var(--surface); padding: 3px 5px; }
-#settings-hint { line-height: 1.55; }
-.workspace { display: grid; grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr); }
-.panel { padding: 14px 16px 12px; min-width: 0; }
-.inspector { border-left: 1px solid var(--line); background: #f5f8f9; }
-.panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .45rem; }
-h2 { font-size: .99rem; font-weight: 760; }
-.tag { color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 3px 7px; font-size: .73rem; }
-.canvas { margin-top: .6rem; border: 1px solid #d4e1e4; border-radius: 8px; background: #f1f7f7 radial-gradient(#c9dce0 1px, transparent 1px) 0 0 / 17px 17px; }
-#graph { display: block; width: 100%; height: clamp(230px, 29vw, 325px); }
-.road, .arrow { --road: #748d98; }
-.road { fill: none; stroke: var(--road); stroke-width: 2; }
-.arrow { fill: var(--road); }
-.road.route, .arrow.route { --road: var(--green); }
-.road.current, .arrow.current { --road: var(--orange); }
-.road.route, .road.current { stroke-width: 3.4; }
-.weight { text-anchor: middle; dominant-baseline: central; font: 700 17px var(--mono); fill: var(--ink); paint-order: stroke; stroke: #f1f7f7; stroke-width: 6; stroke-linejoin: round; }
-.node circle { fill: var(--surface); stroke: #7694a0; stroke-width: 2; }
-.node text { fill: var(--ink); text-anchor: middle; dominant-baseline: central; font: 700 19px var(--mono); }
-.node.settled circle { fill: var(--pale); stroke: var(--navy); }
-.node.route circle { fill: var(--mint); stroke: var(--green); }
-.node.current circle { fill: var(--warm); stroke: var(--orange); stroke-width: 3; }
-.legend { display: flex; flex-wrap: wrap; gap: .4rem .85rem; margin: 8px 0; padding: 0; list-style: none; color: var(--muted); font-size: .73rem; }
-.legend li { display: flex; align-items: center; gap: .35rem; }
-.swatch { width: 11px; height: 11px; border-radius: 50%; border: 1px solid; }
-.swatch.route { background: var(--mint); border-color: var(--green); }
-.swatch.current { background: var(--warm); border-color: var(--orange); }
-.swatch.settled { background: var(--pale); border-color: var(--navy); }
-.path-box { padding: 8px 10px; background: #eaf4ee; border: 1px solid #cbdfd3; border-radius: 7px; min-height: 60px; }
-.path-title { color: var(--green); font-weight: 760; font-size: .75rem; }
-#path-value { margin-top: .25rem; font-size: .83rem; line-height: 1.55; }
-.table-shell { margin-top: .55rem; padding: 3px; overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; text-align: center; font-size: .81rem; }
-th, td { padding: 5px 6px; border-bottom: 1px solid var(--line); }
-thead { color: var(--muted); font-size: .74rem; }
-tbody th, td.value { font-family: var(--mono); font-weight: 700; }
-tbody tr:last-child > * { border-bottom: 0; }
-tr.row-current { background: var(--warm); }
-tr.row-settled { background: var(--pale); }
-table button { color: var(--navy); border: 1px solid #a7c1cb; background: #fbfefd; border-radius: 5px; min-width: 32px; padding: 4px 6px; font: 700 .82rem var(--mono); }
-table button.changed { color: #763019; background: var(--warm); border-color: #bd886d; }
-table button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--green); }
-.table-hint { margin-top: .55rem; color: var(--muted); font-size: .73rem; line-height: 1.5; }
-.operation { margin-top: .65rem; padding: 9px 10px; border-radius: 7px; background: #fff4e9; border: 1px solid #e7ceb9; min-height: 100px; }
-.action-label { color: var(--orange); font-size: .72rem; font-weight: 700; }
-.operation h2 { margin: 3px 0 4px; }
-#action-copy { font-size: .81rem; line-height: 1.55; }
-#calculation { display: block; margin-top: 5px; font-size: .77rem; color: #803d25; overflow-wrap: anywhere; }
-.transport { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .55rem 1rem; padding: 9px 16px; background: #f6faf9; border-top: 1px solid var(--line); }
-.timeline { display: flex; align-items: center; gap: .6rem; flex: 1 1 180px; color: var(--muted); font-size: .75rem; white-space: nowrap; }
-.timeline input { flex: 1; min-width: 45px; accent-color: var(--navy); cursor: pointer; }
-#step-count { min-width: 50px; text-align: right; }
-.actions { display: flex; flex-wrap: wrap; gap: .4rem; }
-.actions button { min-height: 34px; border-radius: 6px; padding: 4px 8px; border: 1px solid #b9ccd3; color: var(--ink); background: var(--surface); font-size: .8rem; }
-.actions button:not(:disabled):hover { background: var(--pale); }
-.actions button:disabled { background: #edf1f1; color: #62757d; }
-.actions .primary { min-width: 92px; background: var(--navy); color: #fff; border-color: var(--navy); }
-.actions .primary:not(:disabled):hover { background: #153d4e; }
-.lesson { margin-top: 14px; padding: 13px 16px; display: grid; grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); gap: .75rem 1.1rem; }
-.lesson-copy h2 { margin: .4rem 0 .3rem; }
-#lesson-copy, .village-result p { font-size: .81rem; line-height: 1.65; color: var(--muted); }
-#lesson-pages { display: inline-block; margin-top: .6rem; }
-.lesson pre { overflow: auto; margin: 0; padding: 9px 11px; background: #eaf2f4; border: 1px solid var(--line); border-radius: 7px; color: #234659; font-size: .78rem; line-height: 1.55; }
-.village-result { margin-top: 14px; padding: 13px 16px; }
-.village-result h2 { margin-bottom: .25rem; }
-#village-costs { list-style: none; padding: 0; margin: .55rem 0; display: flex; flex-wrap: wrap; gap: .4rem; }
-#village-costs li { padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: #f1f7f8; font: 700 .82rem var(--mono); }
-#village-costs li.best { background: var(--mint); border-color: #96bbac; color: var(--green); }
-#village-answer { font-weight: 760; color: var(--green); }
-footer { padding: 11px 0 22px; color: var(--muted); font-size: .73rem; }
-@media (max-width: 720px) {
-  .wrap { width: calc(100% - 28px); }
-  .intro { padding: 19px 0 16px; }
-  .workspace, .lesson { grid-template-columns: 1fr; }
-  .inspector { border-left: 0; border-top: 1px solid var(--line); }
-  .panel, .settings, .transport, .lesson, .village-result { padding-inline: 11px; }
-  .modes button { padding-inline: 9px; }
-}
-@media (max-width: 480px) {
-  .matrix-table th, .matrix-table td { padding-inline: 3px; }
-  .num { display: none; }
-  .modes button { justify-content: center; text-align: center; padding-inline: 4px; }
-  .modes strong { font-size: .82rem; }
-  .modes small { font-size: .67rem; }
-}
-
-
-/* === Apple HIG Unified Design System Override === */
-:root {
-  color-scheme: light !important;
-  --paper: #f5f5f7 !important;
-  --white: #ffffff !important;
-  --surface: #ffffff !important;
-  --ink: #1d1d1f !important;
-  --muted: #6e6e73 !important;
-  --line: rgba(0, 0, 0, 0.08) !important;
-  --green: #0071e3 !important;
-  --indigo: #0071e3 !important;
-  --navy: #0071e3 !important;
-  --blue: #0071e3 !important;
-  --teal: #248a3d !important;
-  --pale-green: rgba(0, 113, 227, 0.10) !important;
-  --indigo-light: rgba(0, 113, 227, 0.10) !important;
-  --pale: rgba(0, 113, 227, 0.10) !important;
-  --blue-light: rgba(0, 113, 227, 0.10) !important;
-  --blue-pale: rgba(0, 113, 227, 0.10) !important;
-  --mint: rgba(52, 199, 89, 0.14) !important;
-  --teal-light: rgba(52, 199, 89, 0.14) !important;
-  --amber: #c93400 !important;
-  --accent: #0071e3 !important;
-  --orange: #c93400 !important;
-  --pale-amber: rgba(255, 149, 0, 0.15) !important;
-  --amber-pale: rgba(255, 149, 0, 0.15) !important;
-  --accent-light: rgba(0, 113, 227, 0.12) !important;
-  --warm: rgba(255, 149, 0, 0.15) !important;
-  --orange-light: rgba(255, 149, 0, 0.15) !important;
-  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-  --apple-nav: rgba(251, 251, 253, 0.78);
-  --apple-pill: rgba(118, 118, 128, 0.12);
-  --apple-shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.04);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark !important;
-  --paper: #000000 !important;
-  --white: #1c1c1e !important;
-  --surface: #1c1c1e !important;
-  --ink: #f5f5f7 !important;
-  --muted: #a1a1a6 !important;
-  --line: rgba(255, 255, 255, 0.12) !important;
-  --green: #2997ff !important;
-  --indigo: #2997ff !important;
-  --navy: #2997ff !important;
-  --blue: #2997ff !important;
-  --teal: #30d158 !important;
-  --pale-green: rgba(41, 151, 255, 0.16) !important;
-  --indigo-light: rgba(41, 151, 255, 0.16) !important;
-  --pale: rgba(41, 151, 255, 0.16) !important;
-  --blue-light: rgba(41, 151, 255, 0.16) !important;
-  --blue-pale: rgba(41, 151, 255, 0.16) !important;
-  --mint: rgba(48, 209, 88, 0.18) !important;
-  --teal-light: rgba(48, 209, 88, 0.18) !important;
-  --amber: #ff9f0a !important;
-  --accent: #2997ff !important;
-  --orange: #ff9f0a !important;
-  --pale-amber: rgba(255, 159, 10, 0.18) !important;
-  --amber-pale: rgba(255, 159, 10, 0.18) !important;
-  --accent-light: rgba(41, 151, 255, 0.18) !important;
-  --warm: rgba(255, 159, 10, 0.18) !important;
-  --orange-light: rgba(255, 159, 10, 0.18) !important;
-  --apple-nav: rgba(28, 28, 30, 0.78);
-  --apple-pill: rgba(118, 118, 128, 0.24);
-  --apple-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
-}
-
-body {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Hide legacy header since we replace with Apple frosted navbar */
-header.masthead, header.site-header {
-  display: none !important;
-}
-
-.apple-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 9999;
-  height: 52px;
-  background: var(--apple-nav);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--line);
-}
-
-.apple-topbar-inner {
-  max-width: 1180px;
-  height: 100%;
-  margin: 0 auto;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.apple-back {
-  color: var(--accent);
-  font-weight: 500;
-  font-size: 0.9rem;
-  text-decoration: none;
-  padding: 6px 4px;
-  transition: opacity 0.15s ease;
-}
-.apple-back:hover { opacity: 0.72; }
-
-.apple-top-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.apple-theme-btn {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  border-radius: 980px;
-  padding: 5px 13px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-/* Editorial intro */
-.intro h1 {
-  letter-spacing: -0.03em !important;
-  font-weight: 700 !important;
-}
-.intro .eyebrow {
-  color: var(--accent) !important;
-  font-weight: 600 !important;
-}
-
-/* Elevated Apple Cards */
-.panel, .input-card, .diagram, .lesson, .code-section, .card, .toolbar, .settings, .transport {
-  border-radius: 20px !important;
-  border-color: var(--line) !important;
-  box-shadow: var(--apple-shadow) !important;
-}
-
-.panel, .input-card, .diagram, .lesson, .code-section {
-  background: var(--surface) !important;
-}
-
-/* Segmented controls & mode tabs */
-.modes, .stages {
-  background: var(--apple-pill) !important;
-  padding: 4px !important;
-  border-radius: 16px !important;
-  border: none !important;
-  gap: 4px !important;
-}
-
-.modes button, .stages button {
-  border-radius: 12px !important;
-  border: none !important;
-  background: transparent !important;
-  color: var(--muted) !important;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important;
-}
-
-.modes button[aria-pressed="true"],
-.modes button.active,
-.stages button[aria-pressed="true"],
-.stages button.active {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--line) !important;
-}
-
-.modes button[aria-pressed="true"] strong,
-.stages button[aria-pressed="true"] strong {
-  color: var(--accent) !important;
-}
-
-/* Buttons & Inputs */
-.actions button, .transport button, button.primary, .input-row button {
-  border-radius: 980px !important;
-  font-weight: 600 !important;
-}
-
-button.primary {
-  background: var(--accent) !important;
-  border-color: var(--accent) !important;
-  color: #ffffff !important;
-}
-
-select, input[type="text"], input[type="search"], textarea {
-  border-radius: 12px !important;
-  border-color: var(--line) !important;
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-}
-
-input[type="range"] {
-  accent-color: var(--accent) !important;
-}
-
-pre, code {
-  font-family: var(--mono) !important;
-}
-
-pre {
-  border-radius: 14px !important;
-  border-color: var(--line) !important;
-}
-
-/* Keep canvas / SVG stages crisp & legible in dark mode */
-[data-theme="dark"] canvas,
-[data-theme="dark"] .tree-canvas,
-[data-theme="dark"] .canvas,
-[data-theme="dark"] .drawing,
-[data-theme="dark"] .chart {
-  background: #f5f5f7 !important;
-  border-radius: 14px !important;
-}
-
-@media (max-width: 640px) {
-  .apple-top-title { display: none; }
-}
-
-</style>
-  
-  
+  <title>最短路径实验室 · 算法可视化库</title>
+  <link rel="stylesheet" href="../assets/apple-lab.css">
 </head>
 <body>
-
-<header class="apple-topbar">
-  <div class="apple-topbar-inner">
-    <a class="apple-back" href="../index.html">‹ 知识库</a>
-    <span class="apple-top-title">最短路径实验室</span>
-    <button id="appleThemeToggle" class="apple-theme-btn" type="button">◐ 深色外观</button>
-  </div>
-</header>
-  <header class="masthead"><div class="wrap header-inner">
-    <div class="brand">
-      <svg width="33" height="33" viewBox="0 0 33 33" aria-hidden="true">
-        <rect width="33" height="33" rx="8" fill="#214f62"/>
-        <path d="M8 23l8-13 9 11M8 23h17" stroke="#a4d8da" stroke-width="1.6" fill="none"/>
-        <g fill="#fff"><circle cx="8" cy="23" r="2.6"/><circle cx="16" cy="10" r="2.6"/><circle cx="25" cy="21" r="2.6"/></g>
-      </svg>
-      <span>算法实验室</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back-link" href="../index.html">‹ 知识库</a>
+      <span class="top-title">最短路径实验室</span>
+      <button id="themeToggle" class="theme-btn" type="button">◐ 深色外观</button>
     </div>
-    <span class="topic">数据结构 <span>/</span> 第 08 周</span>
-  </div></header>
-  <main class="wrap">
-    <section class="intro" aria-labelledby="title">
-      <p class="eyebrow"><span></span> SHORTEST PATHS</p>
-      <h1 id="title">最短路径<span>实验室</span></h1>
-      <p>切换加权路网，观察优先级如何选出下一个顶点、距离如何被缩短，以及全源距离矩阵如何形成。</p>
+  </header>
+
+  <main class="container">
+    <section class="lab-hero">
+      <span class="eyebrow">第 08 周 · 图论 · 贪心与动态规划</span>
+      <h1>最短路径实验室</h1>
+      <p>单步观察 Dijkstra（单源贪心松弛）、PFS 优先级搜索视角，以及 Floyd–Warshall 全源最短路径矩阵的迭代更新过程。</p>
     </section>
-    <section class="lab" aria-label="最短路径算法演示">
-      <nav class="modes" aria-label="选择算法">
-        <button type="button" data-mode="pfs" aria-pressed="true"><span class="num">01</span><span><strong>PFS</strong><small>优先级搜索框架</small></span></button>
-        <button type="button" data-mode="dijkstra" aria-pressed="false"><span class="num">02</span><span><strong>Dijkstra</strong><small>单源最短路径</small></span></button>
-        <button type="button" data-mode="floyd" aria-pressed="false"><span class="num">03</span><span><strong>Floyd–Warshall</strong><small>全源最短路径</small></span></button>
-      </nav>
-      <div class="settings">
-        <div id="example-setting" class="setting">
-          <label for="example">示例图</label>
-          <select id="example">
-            <option value="course">8 节点无向路网</option>
-            <option value="directed">7 节点有向网络</option>
-            <option value="villages">4 节点四村庄路网</option>
-          </select>
+
+    <nav class="mode-bar" aria-label="选择最短路径算法">
+      <button class="mode-btn active" type="button" data-mode="dijkstra">
+        <strong>Dijkstra 算法</strong>
+        <span>单源非负权图，贪心选最近未确定顶点松弛</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="pfs">
+        <strong>PFS 优先级搜索视角</strong>
+        <span>将距离 dist[v] 作为优先级统一纳入搜索框架</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="floyd">
+        <strong>Floyd–Warshall 算法</strong>
+        <span>动态规划：枚举中转点 k 更新全源距离矩阵</span>
+      </button>
+    </nav>
+
+    <section class="control-dock">
+      <label>示例图
+        <select id="graphSelect">
+          <option value="directed">经典带权有向图（6 节点）</option>
+          <option value="road">无向城市路网（7 节点）</option>
+          <option value="neg">含负权边有向图（Floyd 演示）</option>
+        </select>
+      </label>
+      <label id="srcWrap">起点
+        <select id="srcSelect"></select>
+      </label>
+      <label id="dstWrap">目标高亮
+        <select id="dstSelect"></select>
+      </label>
+      <label>播放速度
+        <select id="speedSelect">
+          <option value="1300">0.5x 慢速</option>
+          <option value="820" selected>1x 标准</option>
+          <option value="350">2x 快速</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="studio">
+      <div class="card">
+        <div class="card-head">
+          <h2 id="graphTitle">经典带权有向图</h2>
+          <span class="sub-label" id="graphMeta"></span>
         </div>
-        <div id="floyd-example-setting" class="setting" hidden>
-          <label for="floyd-example">示例图</label>
-          <select id="floyd-example">
-            <option value="sixVillages">6 节点六村庄路网</option>
-            <option value="villages">4 节点四村庄路网</option>
-          </select>
+
+        <div class="stage-frame">
+          <svg id="graphSvg" viewBox="0 0 700 350" role="img" aria-label="最短路径画布"></svg>
         </div>
-        <div id="source-setting" class="setting">
-          <label for="source">源点</label>
-          <select id="source"></select>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--orange)"></span>当前扩展 / 中转点</span>
+          <span class="legend-item"><span class="dot" style="background:var(--green)"></span>已确定最短路 / 目标路径</span>
+          <span class="legend-item"><span class="line-swatch" style="background:var(--accent)"></span>最短路径树边</span>
+          <span class="legend-item"><span class="line-swatch dashed" style="border-color:var(--orange)"></span>正在松弛检查</span>
         </div>
-        <div id="policy-setting" class="setting">
-          <label for="policy">优先级规则</label>
-          <select id="policy"><option value="hop">累计边数（BFS）</option><option value="weight">累计权重（Dijkstra）</option></select>
+
+        <div class="metrics">
+          <div class="metric"><span id="m1Label">已确定顶点数</span><strong id="m1Val">0</strong></div>
+          <div class="metric"><span id="m2Label">松弛成功次数</span><strong id="m2Val">0</strong></div>
+          <div class="metric"><span id="m3Label">起点→目标距离</span><strong id="m3Val">∞</strong></div>
         </div>
-        <p id="settings-hint"></p>
-      </div>
-      <div class="workspace">
-        <section class="panel graph-panel" aria-labelledby="graph-title">
-          <div class="panel-head"><h2 id="graph-title"></h2><span class="tag" id="graph-details"></span></div>
-          <div class="canvas">
-            <svg id="graph" viewBox="0 0 480 282" role="img" aria-labelledby="graph-label">
-              <title id="graph-label">加权路网</title>
-              <g id="drawing"></g>
-            </svg>
+
+        <div class="narration" aria-live="polite">
+          <span class="phase-badge" id="stepPhase">初始化</span>
+          <h3 id="stepTitle">准备开始</h3>
+          <p id="stepCopy"></p>
+          <div class="formula-pill" id="stepFormula" hidden></div>
+        </div>
+
+        <div class="transport">
+          <div class="timeline">
+            <span>进度</span>
+            <input id="progressSlider" type="range" min="0" max="0" value="0">
+            <span id="stepCounter">1 / 1</span>
           </div>
-          <ul class="legend" aria-label="图例">
-            <li><span class="swatch route"></span>所选路径</li>
-            <li><span class="swatch current"></span>本步操作</li>
-            <li id="settled-key"><span class="swatch settled"></span>已确定顶点</li>
-          </ul>
-          <div class="path-box" aria-live="polite" aria-atomic="true">
-            <p id="path-title" class="path-title"></p>
-            <p id="path-value"></p>
+          <div class="btn-group">
+            <button class="btn" id="btnReset" type="button">↺ 重置</button>
+            <button class="btn" id="btnPrev" type="button">‹ 上一步</button>
+            <button class="btn" id="btnNext" type="button">下一步 ›</button>
+            <button class="btn primary" id="btnPlay" type="button">▶ 自动播放</button>
           </div>
-        </section>
-        <section class="panel inspector" aria-labelledby="table-title">
-          <div class="panel-head"><h2 id="table-title"></h2><span class="tag" id="table-tag"></span></div>
-          <div class="table-shell" id="table-shell"></div>
-          <p class="table-hint" id="table-hint"></p>
-          <div class="operation" aria-live="polite" aria-atomic="true">
-            <p id="action-label" class="action-label"></p>
-            <h2 id="action-title"></h2>
-            <p id="action-copy"></p>
-            <code id="calculation" hidden></code>
-          </div>
-        </section>
-      </div>
-      <div class="transport">
-        <div class="timeline">
-          <label for="progress">演示进度</label>
-          <input id="progress" type="range" min="0" value="0" max="1">
-          <span id="step-count"></span>
-        </div>
-        <div class="actions">
-          <button id="reset" type="button">↺ 重置</button>
-          <button id="back" type="button">‹ 上一步</button>
-          <button id="next" type="button">下一步 ›</button>
-          <button id="play" type="button" class="primary">▶ 自动播放</button>
         </div>
       </div>
-      <noscript><p>请启用 JavaScript 以运行交互演示。</p></noscript>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 id="inspTitle">距离表（dist / prev）</h2>
+          <span class="sub-label" id="inspSub"></span>
+        </div>
+
+        <div class="table-shell" id="stateTable"></div>
+
+        <p class="section-label">当前目标最短路径回溯</p>
+        <div class="chip-strip" id="pathStrip"></div>
+
+        <p class="section-label">同步伪代码</p>
+        <div class="code-window" id="codeBox"></div>
+      </div>
     </section>
-    <section id="village-result" class="village-result" aria-labelledby="village-title" hidden>
-      <div><h2 id="village-title">快递站建在哪里？</h2><p id="village-explanation"></p></div>
-      <ul id="village-costs" aria-label="到各村庄的平均最短距离"></ul>
-      <p id="village-answer"></p>
+
+    <section class="card summary-card">
+      <h2>Dijkstra / PFS 与 Floyd–Warshall 对比</h2>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr><th>算法</th><th>求解问题</th><th>负权边</th><th>时间复杂度</th><th>核心思想</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Dijkstra / PFS</strong></td><td>单源最短路径</td><td>不支持负权边</td><td><code>O((V+E) log V)</code></td><td>贪心：每次锁定当前距离最小的未确定顶点并松弛邻边</td></tr>
+            <tr><td><strong>Floyd–Warshall</strong></td><td>全源最短路径</td><td>支持（无负权环）</td><td><code>O(V³)</code></td><td>动态规划：<code>D[i][j] = min(D[i][j], D[i][k] + D[k][j])</code></td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
-    <section class="lesson" aria-labelledby="lesson-title">
-      <div class="lesson-copy"><p class="eyebrow">算法笔记</p><h2 id="lesson-title"></h2><p id="lesson-copy"></p><span class="tag" id="lesson-pages"></span></div>
-      <pre aria-label="算法伪代码"><code id="pseudocode"></code></pre>
-    </section>
-    <footer>八节点路网与四村庄例题来自课程《第08周-图-最短路径》第 18、24、29 页。六村庄例图是在四村庄例题上扩充的。</footer>
+
+    <footer>第08周 · 最短路径实验室 · 键盘快捷键：← 上一步 / → 下一步 / Space 播放暂停</footer>
   </main>
-<script>/* paths.js */
-"use strict";
 
-globalThis.ShortestPathLab = (() => {
-  function makeGraph(config) {
-    const { positions, roads, directed, ...details } = config;
-    const vertices = Object.keys(positions);
-    const edges = roads.map(([from, to, weight, bend = 0]) => ({ from, to, weight, bend }));
-    const outgoing = Object.fromEntries(vertices.map(v => [v, []]));
-    for (const edge of edges) {
-      outgoing[edge.from].push(edge);
-      if (!directed) outgoing[edge.to].push({ from: edge.to, to: edge.from, weight: edge.weight });
-    }
-    return { ...details, positions, directed, vertices, edges, outgoing };
-  }
+  <script src="../assets/apple-lab.js"></script>
+  <script>
+    (function () {
+      AppleLab.initTheme();
 
-  const villageRoads = [
-    ["A", "B", 10], ["B", "A", 15], ["B", "C", 6], ["C", "A", 3],
-    ["C", "D", 4], ["D", "B", 8], ["D", "C", 2],
-  ];
-  const graphs = {
-    course: makeGraph({
-      name: "八节点加权路网", directed: false, source: "A", target: "C", height: 320,
-      hint: "从 A 出发，观察到 C 的距离怎样从 16 缩短到 15。",
-      positions: {
-        A: [70, 65], B: [70, 153], C: [70, 250], D: [235, 65],
-        E: [235, 153], F: [235, 250], G: [400, 65], H: [400, 250],
-      },
-      roads: [
-        ["A", "B", 4], ["A", "D", 6], ["A", "G", 7, -76], ["B", "C", 12],
-        ["C", "D", 9], ["C", "E", 1], ["C", "F", 2], ["C", "H", 10, 76],
-        ["D", "E", 13], ["D", "G", 2], ["E", "F", 5], ["E", "G", 11],
-        ["E", "H", 8], ["F", "H", 3], ["G", "H", 14],
-      ],
-    }),
-    directed: makeGraph({
-      name: "七节点有向网络", directed: true, source: "A", target: "G", height: 304,
-      hint: "从 A 出发，经 C 可以缩短到 B 的距离，随后还会更新 D。",
-      positions: {
-        A: [59, 152], B: [150, 59], C: [150, 244], D: [264, 152],
-        E: [351, 63], F: [351, 242], G: [429, 152],
-      },
-      roads: [
-        ["A", "B", 4], ["A", "C", 2], ["B", "D", 2], ["B", "E", 7],
-        ["C", "B", 1], ["C", "D", 5], ["C", "F", 8], ["D", "E", 3],
-        ["D", "F", 1], ["E", "G", 4], ["F", "G", 2], ["G", "D", 6],
-      ],
-    }),
-    villages: makeGraph({
-      name: "四村庄路网", directed: true, source: "B", target: "A", height: 282,
-      hint: "从 B 出发，观察到 A 的距离怎样从 15 缩短到 9。",
-      positions: { A: [112, 64], B: [362, 64], C: [112, 220], D: [362, 220] },
-      roads: villageRoads,
-    }),
-    sixVillages: makeGraph({
-      name: "六村庄路网", directed: true, height: 282,
-      positions: {
-        A: [68, 64], B: [235, 64], C: [68, 220],
-        D: [235, 220], E: [409, 64], F: [409, 220],
-      },
-      roads: [
-        ...villageRoads,
-        ["B", "E", 7], ["E", "B", 4], ["E", "F", 3],
-        ["F", "E", 6], ["D", "F", 5], ["F", "D", 2],
-      ],
-    }),
-  };
-  const { vertices, edges } = graphs.villages;
-  const infinity = Infinity;
-  const format = value => Number.isFinite(value) ? String(value) : "∞";
-
-  function traceSingle(source, policy, graph = graphs.villages) {
-    const { vertices, outgoing } = graph;
-    const values = Object.fromEntries(vertices.map(v => [v, v === source ? 0 : infinity]));
-    const parent = Object.fromEntries(vertices.map(v => [v, null]));
-    const settled = new Set();
-    const discovery = { [source]: 0 };
-    let nextDiscovery = 1;
-    const frames = [];
-    const hops = policy === "hop";
-    const metric = hops ? "边数" : "距离";
-
-    function candidates() {
-      return vertices.filter(v => !settled.has(v) && Number.isFinite(values[v]))
-        .sort((a, b) => values[a] - values[b] || discovery[a] - discovery[b]);
-    }
-
-    function record(label, title, copy, current = null, edge = null, change = null, calculation = "") {
-      frames.push({
-        label, title, copy, current, edge, change, calculation,
-        values: { ...values }, parent: { ...parent }, settled: [...settled], candidates: candidates(),
-      });
-    }
-
-    record("初始化", `从 ${source} 开始`, `源点的${metric}设为 0，其余顶点设为 ∞。每轮从候选中选优先级数最小的顶点。`, source);
-    while (true) {
-      const [node] = candidates();
-      if (!node) break;
-      settled.add(node);
-      record("选取最小值", `确定 ${node} 的${metric}`, `${node} 的候选值 ${values[node]} 最小。将它加入搜索树，再检查它的出边。`, node);
-
-      for (const edge of outgoing[node]) {
-        const next = edge.to;
-        const title = `检查 ${node} → ${next}`;
-        if (settled.has(next)) {
-          record("保留结果", title, `${next} 的${metric}已确定，本次保留它的结果。`, node, edge);
-          continue;
-        }
-        const previous = values[next];
-        const cost = hops ? 1 : edge.weight;
-        const alternative = values[node] + cost;
-        const calculation = `min(${format(previous)}, ${values[node]} + ${cost}) = ${Math.min(previous, alternative)}`;
-        if (alternative < previous) {
-          if (!Number.isFinite(previous)) discovery[next] = nextDiscovery++;
-          values[next] = alternative;
-          parent[next] = node;
-          record("更新候选", title, `经 ${node} 到 ${next} 的${metric}更小。把 ${next} 的值从 ${format(previous)} 改为 ${alternative}，前驱改为 ${node}。`,
-            node, edge, next, calculation);
-        } else {
-          record("保留候选", title, `经 ${node} 到 ${next} 的${metric}为 ${alternative}，保留已有的候选值 ${previous}。`,
-            node, edge, null, calculation);
-        }
+      function makeGraph(name, directed, points, links) {
+        const vertices = Object.keys(points);
+        const adj = Object.fromEntries(vertices.map(v => [v, []]));
+        const edges = links.map(([u, v, w, bend = 0], id) => ({ id, u, v, w, bend }));
+        edges.forEach(e => {
+          adj[e.u].push({ to: e.v, w: e.w, id: e.id });
+          if (!directed) adj[e.v].push({ to: e.u, w: e.w, id: e.id });
+        });
+        return { name, directed, points, vertices, edges, adj };
       }
-    }
-    record("完成", `${source} 的搜索结果`, hops
-      ? "已得到从源点出发所需的最少边数。点选表中顶点，查看路径和它实际经过的道路权重。"
-      : "已得到从源点到各个可达顶点的最短距离。沿前驱反向追踪，可以找回完整路径。");
-    return frames;
-  }
 
-  function traceFloyd(graph = graphs.villages) {
-    const { vertices, outgoing } = graph;
-    const makeMatrix = cell => Object.fromEntries(vertices.map(from => [
-      from, Object.fromEntries(vertices.map(to => [to, cell(from, to)])),
-    ]));
-    let distances = makeMatrix((from, to) => from === to ? 0 : infinity);
-    let next = makeMatrix((from, to) => from === to ? from : null);
-    for (const from of vertices) {
-      for (const edge of outgoing[from]) {
-        distances[from][edge.to] = edge.weight;
-        next[from][edge.to] = edge.to;
-      }
-    }
-    const frames = [{ via: null, distances, next, changes: {} }];
-    for (const via of vertices) {
-      const previous = distances;
-      const previousNext = next;
-      const changes = {};
-      distances = makeMatrix((from, to) => {
-        const left = previous[from][via];
-        const right = previous[via][to];
-        const old = previous[from][to];
-        const value = left + right;
-        if (value >= old) return old;
-        changes[`${from}-${to}`] = true;
-        return value;
-      });
-      next = makeMatrix((from, to) => changes[`${from}-${to}`] ? previousNext[from][via] : previousNext[from][to]);
-      frames.push({ via, distances, next, changes });
-    }
-    return frames;
-  }
-
-  function singleRoute(frame, target) {
-    if (!Number.isFinite(frame.values[target])) return [];
-    const result = [];
-    for (let node = target; node !== null; node = frame.parent[node]) result.push(node);
-    return result.reverse();
-  }
-
-  function matrixRoute(frame, from, to) {
-    if (frame.next[from][to] === null) return [];
-    const result = [from];
-    while (result.at(-1) !== to) {
-      result.push(frame.next[result.at(-1)][to]);
-    }
-    return result;
-  }
-
-  function routeWeight(route, graph = graphs.villages) {
-    return route.slice(1).reduce((total, to, index) => {
-      return total + graph.outgoing[route[index]].find(edge => edge.to === to).weight;
-    }, 0);
-  }
-
-  function villageTotals(frame, graph = graphs.villages) {
-    const { vertices } = graph;
-    return Object.fromEntries(vertices.map(to => [to, vertices.reduce((total, from) => total + frame.distances[from][to], 0)]));
-  }
-
-  return { graphs, vertices, edges, format, traceSingle, traceFloyd, singleRoute, matrixRoute, routeWeight, villageTotals };
-})();
-
-</script>
-<script>/* app.js */
-"use strict";
-
-(() => {
-  const { graphs, format, traceSingle, traceFloyd, singleRoute, matrixRoute, routeWeight, villageTotals } = globalThis.ShortestPathLab;
-  const $ = id => document.getElementById(id);
-  const buttons = [...document.querySelectorAll("[data-mode]")];
-  const lessons = {
-    pfs: [
-      "PFS 用优先级统一搜索过程",
-      "PFS 是通用框架。把累计边数作为优先级，得到按层搜索的 BFS。把累计权重作为优先级，并满足边权非负，就得到 Dijkstra。切换规则后观察同一条路的选择怎样变化。",
-      "PDF 第 4–7 页",
-      "初始化源点优先级为 0，其余为 ∞\n当还有候选顶点\n    取优先级数最小的顶点 u\n    将 u 和它的前驱边加入搜索树\n    用当前规则更新 u 的邻点",
-    ],
-    dijkstra: [
-      "Dijkstra 逐个确定最短距离",
-      "当边权非负时，经其他未确定顶点绕路，无法把当前最小的候选距离再缩短。检查一条出边时，若新路径更短，就更新距离和前驱，这一步叫松弛。按课件的线性扫描实现，时间复杂度为 O(n²)。",
-      "PDF 第 8–21 页",
-      "d[s] ← 0，其余 d[v] ← ∞\n反复取距离最小的未确定顶点 u\n    确定 d[u]\n    对每条通往未确定顶点的边 u → v\n        若 d[u] + w(u,v) < d[v]\n            更新 d[v] 和前驱",
-    ],
-    floyd: [
-      "Floyd–Warshall 每轮多允许一个中转点",
-      "初始矩阵只包含自身到自身和直接道路。第 k 轮比较沿用旧路与经 k 中转。它求出任意两点之间的最短距离，时间 O(n³)，空间 O(n²)。允许负权边，前提是相关路径上没有负权环。",
-      "PDF 第 22–29 页",
-      "d[i,j] ← 直接边权，对角线为 0\n按顺序枚举中转点 k\n    枚举所有起点 i 和终点 j\n        d[i,j] ← min(d[i,j],\n                      d[i,k] + d[k,j])",
-    ],
-  };
-  let mode = "pfs";
-  let graph;
-  let frames = [];
-  let step = 0;
-  let timer = null;
-  let singleTarget;
-  let matrixPair = ["B", "A"];
-  let pathButtons = [];
-
-  const source = () => $("source").value;
-  const hops = () => mode === "pfs" && $("policy").value === "hop";
-  const key = (from, to) => `${from}-${to}`;
-  const example = () => graphs[$("example").value];
-  const roadKey = (from, to) => graph.directed || from < to ? key(from, to) : key(to, from);
-
-  function element(tag, content) {
-    const node = document.createElement(tag);
-    if (content !== undefined) node.textContent = content;
-    return node;
-  }
-
-  function svg(tag, attrs, content) {
-    const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
-    if (content !== undefined) node.textContent = content;
-    return node;
-  }
-
-  function addArrows() {
-    const defs = svg("defs", {});
-    for (const kind of ["neutral", "route", "current"]) {
-      const marker = svg("marker", {
-        id: `road-${kind}`, viewBox: "0 0 9 8", markerWidth: 10, markerHeight: 9,
-        refX: 8.6, refY: 4, markerUnits: "userSpaceOnUse", orient: "auto",
-      });
-      marker.append(svg("path", { d: "M0 0L9 4L0 8Z", class: `arrow ${kind}` }));
-      defs.append(marker);
-    }
-    $("graph").append(defs);
-  }
-
-  function draw(frame, route) {
-    const { vertices, edges, positions, directed, outgoing } = graph;
-    const routeEdges = new Set(route.slice(1).map((to, index) => roadKey(route[index], to)));
-    const activeRoad = frame.edge ? roadKey(frame.edge.from, frame.edge.to) : null;
-    const lines = [];
-    const weights = [];
-    for (const edge of edges) {
-      const { from, to, weight, bend } = edge;
-      const [x1, y1] = positions[from];
-      const [x2, y2] = positions[to];
-      const length = Math.hypot(x2 - x1, y2 - y1);
-      const dx = (x2 - x1) / length;
-      const dy = (y2 - y1) / length;
-      const paired = directed && outgoing[to].some(other => other.to === from);
-      const offset = paired ? 10 : 0;
-      const id = roadKey(from, to);
-      const kind = activeRoad === id ? "current" : routeEdges.has(id) ? "route" : "neutral";
-      const attrs = { class: `road ${kind}` };
-      if (directed) attrs["marker-end"] = `url(#road-${kind})`;
-      const segment = {
-        x1: x1 + dx * 23 - dy * offset, y1: y1 + dy * 23 + dx * offset,
-        x2: x2 - dx * 24 - dy * offset, y2: y2 - dy * 24 + dx * offset,
+      const GRAPHS = {
+        directed: makeGraph("经典带权有向图（6 节点）", true, {
+          A: [90, 175], B: [255, 78], C: [255, 272],
+          D: [455, 78], E: [455, 272], F: [615, 175]
+        }, [
+          ["A", "B", 4], ["A", "C", 2], ["B", "C", 1, -24], ["C", "B", 3, -24],
+          ["B", "D", 5], ["C", "D", 8], ["C", "E", 10],
+          ["D", "E", 2], ["D", "F", 6], ["E", "F", 3]
+        ]),
+        road: makeGraph("无向城市路网（7 节点）", false, {
+          A: [85, 175], B: [230, 75], C: [230, 275],
+          D: [390, 175], E: [535, 75], F: [535, 275], G: [635, 175]
+        }, [
+          ["A", "B", 3], ["A", "C", 6], ["B", "D", 4], ["B", "E", 8],
+          ["C", "D", 2], ["C", "F", 7], ["D", "E", 3], ["D", "F", 5],
+          ["E", "G", 2], ["F", "G", 4]
+        ]),
+        neg: makeGraph("含负权边有向图（Floyd 演示）", true, {
+          A: [110, 175], B: [315, 75], C: [315, 275], D: [560, 175]
+        }, [
+          ["A", "B", 4], ["A", "C", 5], ["B", "D", 3],
+          ["C", "B", -2], ["C", "D", 6], ["D", "A", 7, 65]
+        ])
       };
-      const midX = (x1 + x2) / 2;
-      const midY = (y1 + y2) / 2;
-      const line = bend
-        ? svg("path", { ...attrs, d: `M ${segment.x1} ${segment.y1} Q ${midX - dy * bend} ${midY + dx * bend} ${segment.x2} ${segment.y2}` })
-        : svg("line", { ...attrs, ...segment });
-      line.append(svg("title", {}, `${from} ${directed ? "→" : "—"} ${to}，权重 ${weight}`));
-      lines.push(line);
-      const labelOffset = bend ? bend / 2 + Math.sign(bend) * 13 : offset + 17;
-      weights.push(svg("text", {
-        class: "weight", x: midX - dy * labelOffset, y: midY + dx * labelOffset,
-      }, weight));
-    }
-    const nodes = vertices.map(node => {
-      const [x, y] = positions[node];
-      const kind = node === (frame.current ?? frame.via) ? "current"
-        : route.includes(node) ? "route" : frame.settled?.includes(node) ? "settled" : "";
-      const group = svg("g", { class: `node ${kind}`, transform: `translate(${x} ${y})` });
-      group.append(svg("circle", { r: 21 }), svg("text", { x: 0, y: 0 }, node));
-      return group;
-    });
-    $("drawing").replaceChildren(...lines, ...weights, ...nodes);
-    $("graph-label").textContent = graph.name + "。" +
-      edges.map(edge => `${edge.from} ${directed ? "到" : "和"} ${edge.to} 权重 ${edge.weight}`).join("，") +
-      (route.length ? `。所选路径 ${route.join("到")}。` : "。");
-  }
 
-  function makeTable(labels, rows, className = "") {
-    const table = element("table");
-    table.className = className;
-    table.setAttribute("aria-labelledby", "table-title");
-    const head = element("thead");
-    const row = element("tr");
-    for (const name of labels) {
-      const header = element("th", name);
-      header.scope = "col";
-      row.append(header);
-    }
-    head.append(row);
-    const body = element("tbody");
-    body.append(...rows);
-    table.append(head, body);
-    $("table-shell").replaceChildren(table);
-  }
+      const CODE = {
+        dijkstra: [
+          "1. dist[v] ← ∞, prev[v] ← null; dist[s] ← 0",
+          "2. while 存在未确定最短路的顶点:",
+          "3.     u ← 未确定顶点中 dist[u] 最小者，锁定 u",
+          "4.     for each 边 (u, v, w):",
+          "5.         if dist[u] + w < dist[v]:",
+          "6.             dist[v] ← dist[u] + w; prev[v] ← u"
+        ],
+        pfs: [
+          "1. priority[v] ← ∞; priority[s] ← 0",
+          "2. while 仍有未访问顶点:",
+          "3.     u ← 优先级最高（数值最小）顶点，标记访问",
+          "4.     for each 邻居 v of u:",
+          "5.         prioUpdater(u, v): // 更新 priority[v]",
+          "6.         if priority[u] + w < priority[v]: 更新前驱"
+        ],
+        floyd: [
+          "1. 初始化距离矩阵 D[i][j] = w(i, j), D[i][i] = 0",
+          "2. for k ← 0 to V - 1:        // 枚举中转点 k",
+          "3.     for i ← 0 to V - 1:",
+          "4.         for j ← 0 to V - 1:",
+          "5.             if D[i][k] + D[k][j] < D[i][j]:",
+          "6.                 D[i][j] ← D[i][k] + D[k][j]"
+        ]
+      };
 
-  function rowHead(node) {
-    const header = element("th", node);
-    header.scope = "row";
-    return header;
-  }
+      function traceDijkstra(g, src, isPfs) {
+        const dist = Object.fromEntries(g.vertices.map(v => [v, Infinity]));
+        const prev = Object.fromEntries(g.vertices.map(v => [v, null]));
+        const prevEdge = Object.fromEntries(g.vertices.map(v => [v, null]));
+        const settled = new Set();
+        const frames = [];
+        let relaxCount = 0;
 
-  function pathButton(from, to, value, changed) {
-    const button = element("button", format(value));
-    button.type = "button";
-    if (changed) button.className = "changed";
-    button.setAttribute("aria-label", `查看 ${from} 到 ${to}，当前值 ${format(value)}`);
-    button.addEventListener("click", () => {
-      if (mode === "floyd") matrixPair = [from, to];
-      else singleTarget = to;
-      renderSelection();
-    });
-    pathButtons.push({ button, from, to });
-    const cell = element("td");
-    cell.append(button);
-    return cell;
-  }
+        function snap(phase, title, copy, opts = {}) {
+          frames.push({
+            mode: isPfs ? "pfs" : "dijkstra",
+            phase, title, copy,
+            current: opts.current ?? null,
+            activeEdge: opts.edge ?? null,
+            formula: opts.formula || "",
+            codeLine: opts.codeLine ?? 0,
+            relaxCount,
+            dist: { ...dist },
+            prev: { ...prev },
+            prevEdge: { ...prevEdge },
+            settled: [...settled]
+          });
+        }
 
-  function renderTable(frame) {
-    const { vertices } = graph;
-    pathButtons = [];
-    if (mode === "floyd") {
-      const rows = vertices.map(from => {
-        const row = element("tr");
-        row.append(rowHead(from), ...vertices.map(to => pathButton(from, to,
-          frame.distances[from][to], Boolean(frame.changes[key(from, to)]))));
-        return row;
+        dist[src] = 0;
+        snap("初始化", `从起点 ${src} 开始`,
+          isPfs ? `将起点 ${src} 的优先级设为 0，其余顶点设为 ∞。` : `设 dist[${src}] = 0，其余顶点初始距离为 ∞。`,
+          { current: src, codeLine: 0 });
+
+        while (true) {
+          let u = null;
+          for (const v of g.vertices) {
+            if (settled.has(v) || !Number.isFinite(dist[v])) continue;
+            if (u === null || dist[v] < dist[u]) u = v;
+          }
+          if (u === null) break;
+          settled.add(u);
+          snap("锁定顶点", `确定 ${u} 的最短距离 = ${dist[u]}`,
+            `${u} 是当前所有未确定顶点中距离最小的，因此它的最短路径已最终锁定。`,
+            { current: u, codeLine: 2 });
+
+          for (const { to: v, w, id } of g.adj[u]) {
+            if (settled.has(v)) continue;
+            const cand = dist[u] + w;
+            const old = dist[v];
+            const better = cand < old;
+            if (better) {
+              dist[v] = cand;
+              prev[v] = u;
+              prevEdge[v] = id;
+              relaxCount++;
+            }
+            snap(better ? "松弛成功" : "无需更新",
+              `检查边 ${u} → ${v}（权 ${w}）`,
+              better
+                ? `经由 ${u} 到达 ${v} 更近，更新 dist[${v}] 为 ${cand}。`
+                : `经由 ${u} 到达 ${v} 的距离 ${cand} 不优于当前 ${Number.isFinite(old) ? old : "∞"}。`,
+              {
+                current: u, edge: id,
+                formula: `dist[${v}] = min(${Number.isFinite(old) ? old : "∞"}, ${dist[u]} + ${w}) = ${dist[v]}`,
+                codeLine: better ? 5 : 4
+              });
+          }
+        }
+
+        snap("完成", `${isPfs ? "PFS" : "Dijkstra"} 完成`,
+          `共锁定 ${settled.size} 个顶点，累计松弛成功 ${relaxCount} 次。`, { codeLine: 1 });
+        return frames;
+      }
+
+      function traceFloyd(g) {
+        const V = g.vertices;
+        const n = V.length;
+        const D = Array.from({ length: n }, (_, i) =>
+          Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity))
+        );
+        const next = Array.from({ length: n }, () => Array(n).fill(null));
+        const idxOf = Object.fromEntries(V.map((v, i) => [v, i]));
+        g.edges.forEach(e => {
+          const i = idxOf[e.u], j = idxOf[e.v];
+          if (e.w < D[i][j]) { D[i][j] = e.w; next[i][j] = j; }
+          if (!g.directed && e.w < D[j][i]) { D[j][i] = e.w; next[j][i] = i; }
+        });
+
+        const frames = [];
+        let updates = 0;
+        const cloneM = m => m.map(r => [...r]);
+
+        function snap(phase, title, copy, opts = {}) {
+          frames.push({
+            mode: "floyd", phase, title, copy,
+            k: opts.k ?? null, i: opts.i ?? null, j: opts.j ?? null,
+            formula: opts.formula || "",
+            codeLine: opts.codeLine ?? 0,
+            updates,
+            D: cloneM(D),
+            next: cloneM(next)
+          });
+        }
+
+        snap("初始化矩阵", "构建初始邻接距离矩阵 D⁽⁰⁾",
+          "对角线为 0，直接相连的边填入边权，其余填入 ∞。", { codeLine: 0 });
+
+        for (let k = 0; k < n; k++) {
+          snap(`中转点 k = ${V[k]}`, `允许经过顶点 ${V[k]} 中转`,
+            `检查所有点对 (i, j)，看绕道 ${V[k]} 能否缩短距离。`, { k, codeLine: 1 });
+          for (let i = 0; i < n; i++) {
+            if (i === k || !Number.isFinite(D[i][k])) continue;
+            for (let j = 0; j < n; j++) {
+              if (j === k || i === j || !Number.isFinite(D[k][j])) continue;
+              const cand = D[i][k] + D[k][j];
+              if (cand < D[i][j]) {
+                const old = D[i][j];
+                D[i][j] = cand;
+                next[i][j] = next[i][k];
+                updates++;
+                snap(`更新 D[${V[i]}][${V[j]}]`,
+                  `绕道 ${V[k]} 缩短 ${V[i]} → ${V[j]}`,
+                  `${V[i]} → ${V[k]} → ${V[j]} 的总长 ${cand} 小于原距离 ${Number.isFinite(old) ? old : "∞"}。`,
+                  {
+                    k, i, j,
+                    formula: `D[${V[i]}][${V[j]}] = min(${Number.isFinite(old) ? old : "∞"}, ${D[i][k]} + ${D[k][j]}) = ${cand}`,
+                    codeLine: 5
+                  });
+              }
+            }
+          }
+        }
+
+        snap("完成", "Floyd–Warshall 全源最短路径计算完成",
+          `所有中转点迭代完毕，共优化矩阵项 ${updates} 次。`, { codeLine: 1 });
+        return frames;
+      }
+
+      let mode = "dijkstra";
+      let graphKey = "directed";
+      let srcNode = "A";
+      let dstNode = "F";
+
+      const graphSelect = document.getElementById("graphSelect");
+      const srcSelect = document.getElementById("srcSelect");
+      const dstSelect = document.getElementById("dstSelect");
+      const srcWrap = document.getElementById("srcWrap");
+      const speedSelect = document.getElementById("speedSelect");
+      const svg = document.getElementById("graphSvg");
+
+      function populateNodes() {
+        const V = GRAPHS[graphKey].vertices;
+        srcSelect.innerHTML = V.map(v => `<option value="${v}">${v}</option>`).join("");
+        dstSelect.innerHTML = V.map(v => `<option value="${v}">${v}</option>`).join("");
+        if (!V.includes(srcNode)) srcNode = V[0];
+        if (!V.includes(dstNode)) dstNode = V[V.length - 1];
+        srcSelect.value = srcNode;
+        dstSelect.value = dstNode;
+      }
+
+      function getTargetPath(g, frame) {
+        if (frame.mode === "floyd") {
+          const i0 = g.vertices.indexOf(srcNode);
+          const j0 = g.vertices.indexOf(dstNode);
+          if (i0 < 0 || j0 < 0 || frame.next[i0][j0] === null) return { nodes: [], dist: i0 === j0 ? 0 : Infinity };
+          const nodes = [g.vertices[i0]];
+          let cur = i0, guard = 0;
+          while (cur !== j0 && guard++ < g.vertices.length + 2) {
+            cur = frame.next[cur][j0];
+            if (cur === null) return { nodes: [], dist: Infinity };
+            nodes.push(g.vertices[cur]);
+          }
+          return { nodes, dist: frame.D[i0][j0] };
+        } else {
+          if (!Number.isFinite(frame.dist[dstNode])) return { nodes: [], dist: Infinity };
+          const nodes = [];
+          let cur = dstNode, guard = 0;
+          while (cur && guard++ < g.vertices.length + 2) {
+            nodes.unshift(cur);
+            if (cur === srcNode) break;
+            cur = frame.prev[cur];
+          }
+          if (nodes[0] !== srcNode) return { nodes: [], dist: Infinity };
+          return { nodes, dist: frame.dist[dstNode] };
+        }
+      }
+
+      function renderFrame(frame) {
+        const g = GRAPHS[graphKey];
+        const pathInfo = getTargetPath(g, frame);
+        const pathEdgePairs = new Set();
+        for (let t = 0; t + 1 < pathInfo.nodes.length; t++) {
+          pathEdgePairs.add(`${pathInfo.nodes[t]}->${pathInfo.nodes[t + 1]}`);
+          if (!g.directed) pathEdgePairs.add(`${pathInfo.nodes[t + 1]}->${pathInfo.nodes[t]}`);
+        }
+
+        document.getElementById("graphTitle").textContent = g.name;
+        document.getElementById("graphMeta").textContent = `${g.vertices.length} 顶点 · ${g.edges.length} 条边`;
+        document.getElementById("stepPhase").textContent = frame.phase;
+        document.getElementById("stepTitle").textContent = frame.title;
+        document.getElementById("stepCopy").textContent = frame.copy;
+
+        const fEl = document.getElementById("stepFormula");
+        if (frame.formula) { fEl.textContent = frame.formula; fEl.hidden = false; }
+        else { fEl.hidden = true; }
+
+        if (frame.mode === "floyd") {
+          document.getElementById("m1Label").textContent = "当前中转点 k";
+          document.getElementById("m1Val").textContent = frame.k !== null ? g.vertices[frame.k] : "—";
+          document.getElementById("m2Label").textContent = "矩阵更新次数";
+          document.getElementById("m2Val").textContent = frame.updates;
+          document.getElementById("m3Label").textContent = `${srcNode} → ${dstNode} 距离`;
+          document.getElementById("m3Val").textContent = Number.isFinite(pathInfo.dist) ? pathInfo.dist : "∞";
+        } else {
+          document.getElementById("m1Label").textContent = "已确定顶点数";
+          document.getElementById("m1Val").textContent = `${frame.settled.length} / ${g.vertices.length}`;
+          document.getElementById("m2Label").textContent = "松弛成功次数";
+          document.getElementById("m2Val").textContent = frame.relaxCount;
+          document.getElementById("m3Label").textContent = `${srcNode} → ${dstNode} 距离`;
+          document.getElementById("m3Val").textContent = Number.isFinite(pathInfo.dist) ? pathInfo.dist : "∞";
+        }
+
+        // Draw SVG
+        const settledSet = new Set(frame.settled || []);
+        const treeEdgeSet = new Set(frame.prevEdge ? Object.values(frame.prevEdge).filter(x => x !== null) : []);
+        let html = g.directed ? AppleLab.arrowDefs("sp") : "";
+
+        g.edges.forEach(e => {
+          const isAct = frame.activeEdge === e.id;
+          const isTargetPath = pathEdgePairs.has(`${e.u}->${e.v}`);
+          const isTree = treeEdgeSet.has(e.id);
+          const { d, lx, ly } = AppleLab.edgePath(g.points[e.u], g.points[e.v], e.bend, g.directed ? 22 : 0);
+
+          let stroke = "var(--edge-muted)", sw = 2.2, dash = "", marker = "sp-muted";
+          if (isTree) { stroke = "var(--accent)"; sw = 3.6; marker = "sp-blue"; }
+          if (isTargetPath) { stroke = "var(--green)"; sw = 4.6; marker = "sp-green"; }
+          if (isAct) { stroke = "var(--orange)"; sw = 5; dash = "7 4"; marker = "sp-orange"; }
+
+          html += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="${dash}" stroke-linecap="round" ${g.directed ? `marker-end="url(#${marker})"` : ""}/>`;
+          const pillBg = isAct ? "var(--orange)" : isTargetPath ? "var(--green)" : isTree ? "var(--accent)" : "var(--surface)";
+          const pillFg = (isAct || isTargetPath || isTree) ? "#fff" : "var(--text)";
+          html += `
+            <g transform="translate(${lx}, ${ly})">
+              <rect x="-13" y="-10" width="26" height="20" rx="10" fill="${pillBg}" stroke="${isAct || isTargetPath || isTree ? pillBg : "var(--border-strong)"}" stroke-width="1"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="${pillFg}">${e.w}</text>
+            </g>
+          `;
+        });
+
+        g.vertices.forEach((v, vi) => {
+          const [x, y] = g.points[v];
+          const isCurr = frame.mode === "floyd" ? (frame.k === vi) : (frame.current === v);
+          const isPair = frame.mode === "floyd" && (frame.i === vi || frame.j === vi);
+          const isSettled = settledSet.has(v);
+          const inPath = pathInfo.nodes.includes(v);
+          const stroke = isCurr ? "var(--orange)" : inPath ? "var(--green)" : (isSettled || isPair) ? "var(--accent)" : "var(--edge-muted)";
+          const fill = isCurr ? "var(--orange-soft)" : inPath ? "var(--green-soft)" : (isSettled || isPair) ? "var(--accent-soft)" : "var(--surface)";
+          const distSub = frame.mode !== "floyd" ? (Number.isFinite(frame.dist[v]) ? `d=${frame.dist[v]}` : "∞") : (frame.k === vi ? "中转 k" : "");
+
+          html += `
+            <g transform="translate(${x}, ${y})">
+              ${isCurr ? `<circle r="27" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+              <circle r="20" fill="${fill}" stroke="${stroke}" stroke-width="${isCurr ? 3.8 : 2.6}"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="var(--text)">${v}</text>
+              ${distSub ? `<text y="31" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-2)">${distSub}</text>` : ""}
+            </g>
+          `;
+        });
+        svg.innerHTML = html;
+
+        // Inspector table / matrix
+        if (frame.mode === "floyd") {
+          document.getElementById("inspTitle").textContent = "全源最短距离矩阵 D[i][j]";
+          document.getElementById("inspSub").textContent = frame.k !== null ? `中转点 k = ${g.vertices[frame.k]}` : "初始矩阵";
+          const V = g.vertices;
+          const head = `<tr><th>i \\ j</th>${V.map(v => `<th>${v}</th>`).join("")}</tr>`;
+          const rows = V.map((vi, i) => {
+            const cells = V.map((_, j) => {
+              const val = Number.isFinite(frame.D[i][j]) ? frame.D[i][j] : "∞";
+              const isUpd = frame.i === i && frame.j === j;
+              const isK = frame.k === i || frame.k === j;
+              const style = isUpd ? `style="background:var(--orange-soft);font-weight:700;color:var(--orange)"` : isK ? `style="background:var(--accent-soft)"` : "";
+              return `<td ${style}>${val}</td>`;
+            }).join("");
+            return `<tr><th>${vi}</th>${cells}</tr>`;
+          }).join("");
+          document.getElementById("stateTable").innerHTML = `<table><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+        } else {
+          document.getElementById("inspTitle").textContent = frame.mode === "pfs" ? "PFS 优先级表" : "Dijkstra 距离表";
+          document.getElementById("inspSub").textContent = `起点 ${srcNode}`;
+          const rows = g.vertices.map(v => {
+            const cls = frame.current === v ? "hl-active" : settledSet.has(v) ? "hl-done" : "";
+            const d = Number.isFinite(frame.dist[v]) ? frame.dist[v] : "∞";
+            const tag = settledSet.has(v) ? `<span class="pill-tag green">已锁定</span>` : Number.isFinite(frame.dist[v]) ? `<span class="pill-tag blue">候选</span>` : `<span class="pill-tag muted">不可达</span>`;
+            return `<tr class="${cls}"><td><strong>${v}</strong></td><td>${tag}</td><td>${d}</td><td>${frame.prev[v] || "—"}</td></tr>`;
+          }).join("");
+          document.getElementById("stateTable").innerHTML =
+            `<table><thead><tr><th>顶点</th><th>状态</th><th>dist[v]</th><th>前驱</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }
+
+        // Target path strip
+        document.getElementById("pathStrip").innerHTML = pathInfo.nodes.length
+          ? pathInfo.nodes.map((v, i) => `<span class="chip done">${v}</span>${i + 1 < pathInfo.nodes.length ? `<span class="sub-label">→</span>` : ""}`).join("")
+          : `<span class="sub-label">暂无从 ${srcNode} 到 ${dstNode} 的可达路径</span>`;
+
+        AppleLab.renderCode(document.getElementById("codeBox"), CODE[mode], frame.codeLine);
+      }
+
+      const player = AppleLab.createPlayer({
+        slider: document.getElementById("progressSlider"),
+        counter: document.getElementById("stepCounter"),
+        btnReset: document.getElementById("btnReset"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnNext: document.getElementById("btnNext"),
+        btnPlay: document.getElementById("btnPlay"),
+        speedSelect,
+        onRender: renderFrame
       });
-      makeTable(["起点 ↓ / 终点 →", ...vertices], rows, "matrix-table");
-      $("table-title").textContent = "全源距离矩阵";
-      $("table-tag").textContent = frame.via ? `中转点 ${frame.via}` : "直接道路";
-      $("table-hint").textContent = "点选一个格子查看路径。橙色格子表示本轮距离缩短。";
-    } else {
-      const rows = vertices.map(node => {
-        const row = element("tr");
-        const settled = frame.settled.includes(node);
-        const status = settled ? "已确定" : Number.isFinite(frame.values[node]) ? "候选" : "尚未发现";
-        row.className = node === frame.current ? "row-current" : settled ? "row-settled" : "";
-        row.append(rowHead(node), pathButton(source(), node, frame.values[node], node === frame.change),
-          element("td", frame.parent[node] ?? "—"), element("td", status));
-        return row;
+
+      function rebuild() {
+        const g = GRAPHS[graphKey];
+        if (graphKey === "neg" && mode !== "floyd") {
+          mode = "floyd";
+          document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "floyd"));
+        }
+        srcWrap.style.display = "inline-flex";
+        const frames = mode === "floyd" ? traceFloyd(g) : traceDijkstra(g, srcNode, mode === "pfs");
+        player.setFrames(frames);
+      }
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          mode = btn.dataset.mode;
+          if (mode !== "floyd" && graphKey === "neg") {
+            graphKey = "directed";
+            graphSelect.value = "directed";
+            populateNodes();
+          }
+          rebuild();
+        });
       });
-      makeTable(["顶点", hops() ? "边数" : "距离", "前驱", "状态"], rows);
-      $("table-title").textContent = mode === "pfs" ? "优先级表" : "单源距离表";
-      $("table-tag").textContent = `源点 ${source()}`;
-      $("table-hint").textContent = frame.candidates.length
-        ? "候选从小到大 " + frame.candidates.map(node => `${node}(${frame.values[node]})`).join(" → ") + "。点选数值查看路径。"
-        : "点选任意数值，查看当前路径。";
-    }
-  }
 
-  function renderAction(frame, from, to) {
-    if (mode !== "floyd") {
-      $("action-label").textContent = frame.label;
-      $("action-title").textContent = frame.title;
-      $("action-copy").textContent = frame.copy;
-      $("calculation").textContent = frame.calculation;
-      $("calculation").hidden = !frame.calculation;
-      return;
-    }
-    $("action-label").textContent = frame.via ? `第 ${step} / ${graph.vertices.length} 轮` : "初始化";
-    $("action-title").textContent = frame.via ? `允许 ${frame.via} 作为中转点` : "先填直接道路的权重";
-    $("action-copy").textContent = frame.via
-      ? `对每个点对比较旧距离与绕经 ${frame.via} 的距离。本轮有 ${Object.keys(frame.changes).length} 个格子缩短。`
-      : "自身到自身为 0，直接相连填边权，其余为 ∞。每一轮再放开一个中转点。";
-    $("calculation").hidden = !frame.via;
-    if (frame.via) {
-      const old = frames[step - 1].distances;
-      const via = frame.via;
-      $("calculation").textContent = `${from} → ${to}  min(${format(old[from][to])}, ${format(old[from][via])} + ${format(old[via][to])}) = ${format(frame.distances[from][to])}`;
-    } else {
-      $("calculation").textContent = "";
-    }
-  }
+      graphSelect.addEventListener("change", () => { graphKey = graphSelect.value; populateNodes(); rebuild(); });
+      srcSelect.addEventListener("change", () => { srcNode = srcSelect.value; rebuild(); });
+      dstSelect.addEventListener("change", () => { dstNode = dstSelect.value; player.render(); });
 
-  function renderSelection() {
-    const frame = frames[step];
-    const [from, to] = mode === "floyd" ? matrixPair : [source(), singleTarget];
-    const route = mode === "floyd" ? matrixRoute(frame, from, to) : singleRoute(frame, to);
-    for (const entry of pathButtons) entry.button.setAttribute("aria-pressed", entry.from === from && entry.to === to);
-    $("path-title").textContent = `所选点对 ${from} → ${to}`;
-    if (!route.length) {
-      $("path-value").textContent = "当前尚未找到路径，距离为 ∞。";
-    } else {
-      const weight = routeWeight(route, graph);
-      const suffix = hops() ? `${route.length - 1} 条边 · 权重之和 ${weight}` : `距离 ${weight}`;
-      $("path-value").textContent = `${route.join(" → ")}  ·  ${suffix}`;
-    }
-    draw(frame, route);
-    renderAction(frame, from, to);
-  }
-
-  function renderVillage(frame) {
-    const visible = mode === "floyd" && step === frames.length - 1;
-    $("village-result").hidden = !visible;
-    if (!visible) return;
-    const { vertices } = graph;
-    const others = vertices.length - 1;
-    const totals = villageTotals(frame, graph);
-    const best = vertices.reduce((a, b) => totals[a] <= totals[b] ? a : b);
-    $("village-explanation").textContent = `比较其他村庄到候选站点的最短距离。矩阵的列表示目的地，求列和后除以 ${others}。`;
-    $("village-costs").replaceChildren(...vertices.map(v => {
-      const average = totals[v] / others;
-      const display = average === Number(average.toFixed(2)) ? `= ${average}` : `≈ ${average.toFixed(2)}`;
-      const item = element("li", `${v}  ${totals[v]} ÷ ${others} ${display}`);
-      if (v === best) item.className = "best";
-      return item;
-    }));
-    $("village-answer").textContent = `选 ${best}，其他村庄到它的平均最短距离最小。`;
-  }
-
-  function render() {
-    const end = frames.length - 1;
-    renderTable(frames[step]);
-    renderSelection();
-    renderVillage(frames[step]);
-    $("progress").max = end;
-    $("progress").value = step;
-    $("progress").setAttribute("aria-valuetext", `第 ${step} 步，共 ${end} 步`);
-    $("step-count").textContent = `${step} / ${end}`;
-    $("back").disabled = step === 0;
-    $("reset").disabled = step === 0 && timer === null;
-    $("next").disabled = step === end;
-    $("play").textContent = timer !== null ? "Ⅱ 暂停" : step === end ? "↺ 重播" : "▶ 自动播放";
-  }
-
-  function stop() {
-    if (timer !== null) clearInterval(timer);
-    timer = null;
-  }
-
-  function seek(value) {
-    stop();
-    step = Math.max(0, Math.min(frames.length - 1, value));
-    render();
-  }
-
-  function resetModel() {
-    const floyd = mode === "floyd";
-    graph = floyd ? graphs[$("floyd-example").value] : example();
-    if (floyd && !matrixPair.every(node => graph.vertices.includes(node))) matrixPair = ["B", "A"];
-    frames = floyd ? traceFloyd(graph) : traceSingle(source(), hops() ? "hop" : "weight", graph);
-    $("graph").setAttribute("viewBox", `0 0 480 ${graph.height}`);
-    $("graph-title").textContent = graph.name;
-    $("graph-details").textContent = `${graph.directed ? "有向" : "无向"}图 · ${graph.vertices.length} 个顶点 · ${graph.edges.length} 条边`;
-    $("example-setting").hidden = floyd;
-    $("floyd-example-setting").hidden = !floyd;
-    $("source-setting").hidden = floyd;
-    $("settled-key").hidden = floyd;
-    $("policy-setting").hidden = mode !== "pfs";
-    $("settings-hint").textContent = floyd ? `每轮多允许一个中转点，顺序为 ${graph.vertices.join(" → ")}。`
-      : mode === "dijkstra" ? `边权非负。${graph.hint}`
-        : "优先级数越小越先选。同值时，先发现的顶点先选。";
-    const [title, copy, pages, code] = lessons[mode];
-    $("lesson-title").textContent = title;
-    $("lesson-copy").textContent = copy;
-    $("lesson-pages").textContent = pages;
-    $("pseudocode").textContent = code;
-    for (const button of buttons) button.setAttribute("aria-pressed", button.dataset.mode === mode);
-    seek(0);
-  }
-
-  function changeExample() {
-    const selected = example();
-    $("source").replaceChildren(...selected.vertices.map(node => element("option", node)));
-    $("source").value = selected.source;
-    singleTarget = selected.target;
-    resetModel();
-  }
-
-  addArrows();
-  for (const button of buttons) button.addEventListener("click", () => {
-    if (mode === button.dataset.mode) return;
-    mode = button.dataset.mode;
-    resetModel();
-  });
-  $("example").addEventListener("change", changeExample);
-  $("floyd-example").addEventListener("change", resetModel);
-  $("source").addEventListener("change", resetModel);
-  $("policy").addEventListener("change", resetModel);
-  $("progress").addEventListener("input", event => seek(Number(event.target.value)));
-  $("reset").addEventListener("click", () => seek(0));
-  $("back").addEventListener("click", () => seek(step - 1));
-  $("next").addEventListener("click", () => seek(step + 1));
-  $("play").addEventListener("click", () => {
-    if (timer !== null) {
-      stop();
-    } else {
-      if (step === frames.length - 1) step = 0;
-      timer = setInterval(() => {
-        step++;
-        if (step === frames.length - 1) stop();
-        render();
-      }, 850);
-    }
-    render();
-  });
-  changeExample();
-})();
-
-</script>
-<script>/* apple-theme-sync */
-
-(function () {
-  const root = document.documentElement;
-  const btn = document.getElementById("appleThemeToggle");
-  function apply(t) {
-    if (t === "dark") {
-      root.setAttribute("data-theme", "dark");
-      if (btn) btn.textContent = "◐ 浅色外观";
-    } else {
-      root.removeAttribute("data-theme");
-      if (btn) btn.textContent = "◐ 深色外观";
-    }
-    try { localStorage.setItem("dsa-viz-theme", t); } catch (_) {}
-  }
-  const saved = (() => { try { return localStorage.getItem("dsa-viz-theme"); } catch (_) { return null; } })();
-  apply(saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-  if (btn) btn.addEventListener("click", () => apply(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
-})();
-
-</script>
+      populateNodes();
+      rebuild();
+    })();
+  </script>
 </body>
 </html>

@@ -3,614 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>最小生成树（MST）多算法对比 · 可视化知识库</title>
-  <meta name="description" content="交互式对比 Prim、Kruskal 与 Borůvka 三种最小生成树算法，支持《第09周-图-最小生成树》课件原图单步推演。">
-  <style>
-    :root {
-      color-scheme: light;
-      --bg: #f5f5f7;
-      --surface: #ffffff;
-      --surface-muted: #f2f2f7;
-      --nav-bg: rgba(251, 251, 253, 0.78);
-      --border: rgba(0, 0, 0, 0.06);
-      --border-strong: rgba(0, 0, 0, 0.12);
-      --text: #1d1d1f;
-      --text-muted: #6e6e73;
-      --accent: #0071e3;
-      --accent-soft: rgba(0, 113, 227, 0.1);
-      --green: #248a3d;
-      --green-soft: rgba(52, 199, 89, 0.14);
-      --amber: #c93400;
-      --amber-soft: rgba(255, 149, 0, 0.16);
-      --blue: #0071e3;
-      --blue-soft: rgba(0, 113, 227, 0.12);
-      --red: #d70015;
-      --red-soft: rgba(255, 59, 48, 0.12);
-      --edge-default: #c7c7cc;
-      --node-bg: #ffffff;
-      --pill-bg: rgba(118, 118, 128, 0.12);
-      --shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.04);
-      --radius: 20px;
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    [data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #000000;
-      --surface: #1c1c1e;
-      --surface-muted: #2c2c2e;
-      --nav-bg: rgba(28, 28, 30, 0.76);
-      --border: rgba(255, 255, 255, 0.1);
-      --border-strong: rgba(255, 255, 255, 0.18);
-      --text: #f5f5f7;
-      --text-muted: #a1a1a6;
-      --accent: #2997ff;
-      --accent-soft: rgba(41, 151, 255, 0.16);
-      --green: #30d158;
-      --green-soft: rgba(48, 209, 88, 0.18);
-      --amber: #ff9f0a;
-      --amber-soft: rgba(255, 159, 10, 0.18);
-      --blue: #2997ff;
-      --blue-soft: rgba(41, 151, 255, 0.18);
-      --red: #ff453a;
-      --red-soft: rgba(255, 69, 58, 0.18);
-      --edge-default: #48484a;
-      --node-bg: #1c1c1e;
-      --pill-bg: rgba(118, 118, 128, 0.24);
-      --shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
-    }
-
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      line-height: 1.5;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      height: 52px;
-      background: var(--nav-bg);
-      backdrop-filter: saturate(180%) blur(20px);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .topbar-inner {
-      max-width: 1160px;
-      height: 100%;
-      margin: 0 auto;
-      padding: 0 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      color: var(--accent);
-      font-weight: 500;
-      font-size: 0.9rem;
-      text-decoration: none;
-      padding: 6px 4px;
-      transition: opacity 0.15s ease;
-    }
-    .back-link:hover { opacity: 0.72; }
-
-    .top-title {
-      font-weight: 600;
-      font-size: 0.9rem;
-      letter-spacing: -0.01em;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .theme-btn {
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 980px;
-      padding: 5px 13px;
-      font-size: 0.8rem;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 0.18s ease, transform 0.18s var(--ease);
-    }
-    .theme-btn:hover { border-color: var(--border-strong); transform: scale(1.02); }
-
-    .container {
-      max-width: 1160px;
-      margin: 0 auto;
-      padding: 32px 20px 72px;
-    }
-
-    .header-card {
-      margin-bottom: 24px;
-      padding: 0 4px;
-    }
-
-    .kicker {
-      display: inline-block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 6px;
-    }
-
-    .header-card h1 {
-      margin: 0 0 8px;
-      font-size: clamp(1.75rem, 3.8vw, 2.5rem);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      line-height: 1.12;
-    }
-
-    .header-card p {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 0.96rem;
-      max-width: 68ch;
-    }
-
-    .algo-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      padding: 4px;
-      background: var(--pill-bg);
-      border-radius: 16px;
-      margin-bottom: 16px;
-    }
-
-    .algo-tab {
-      text-align: left;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      border-radius: 12px;
-      padding: 11px 15px;
-      cursor: pointer;
-      transition: background-color 0.2s var(--ease), color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .algo-tab strong {
-      display: block;
-      font-size: 0.92rem;
-      font-weight: 600;
-      margin-bottom: 2px;
-      color: var(--text);
-    }
-
-    .algo-tab span {
-      display: block;
-      font-size: 0.76rem;
-      color: var(--text-muted);
-    }
-
-    .algo-tab.active {
-      background: var(--surface);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--border);
-    }
-
-    .algo-tab.active strong {
-      color: var(--accent);
-    }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      align-items: center;
-      margin-bottom: 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 12px 18px;
-      box-shadow: var(--shadow);
-    }
-
-    .toolbar label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.84rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .toolbar select {
-      border: 1px solid var(--border-strong);
-      background: var(--surface-muted);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 0.84rem;
-      font-weight: 500;
-      outline: none;
-    }
-    .toolbar select:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px var(--accent-soft);
-    }
-
-    .workspace {
-      display: grid;
-      grid-template-columns: minmax(0, 1.45fr) minmax(310px, 1fr);
-      gap: 18px;
-      align-items: start;
-    }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .panel-head h2 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 600;
-      letter-spacing: -0.015em;
-    }
-
-    .muted {
-      color: var(--text-muted);
-      font-size: 0.8rem;
-    }
-
-    .svg-wrap {
-      width: 100%;
-      background: var(--surface-muted);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-      margin-bottom: 14px;
-    }
-
-    svg#graphSvg {
-      display: block;
-      width: 100%;
-      height: auto;
-      user-select: none;
-    }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin-bottom: 14px;
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .swatch {
-      width: 18px;
-      height: 4px;
-      border-radius: 99px;
-      display: inline-block;
-    }
-
-    .swatch.selected { background: var(--green); }
-    .swatch.active { background: var(--amber); }
-    .swatch.candidate { border-top: 3px dashed var(--blue); height: 0; }
-    .swatch.rejected { border-top: 3px dashed var(--red); height: 0; }
-
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .metric {
-      background: var(--surface-muted);
-      border-radius: 14px;
-      padding: 10px 14px;
-    }
-
-    .metric span {
-      display: block;
-      font-size: 0.74rem;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .metric strong {
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .step-card {
-      background: var(--surface-muted);
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
-    }
-
-    .phase-pill {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 2px 9px;
-      border-radius: 980px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      margin-bottom: 6px;
-    }
-
-    .step-card h3 {
-      margin: 0 0 4px;
-      font-size: 0.98rem;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-    }
-
-    .step-card p {
-      margin: 0;
-      font-size: 0.86rem;
-      color: var(--text-muted);
-    }
-
-    .formula {
-      margin-top: 8px;
-      display: inline-block;
-      font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.8rem;
-      padding: 5px 10px;
-      border-radius: 8px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-    }
-
-    .transport {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    .timeline-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .timeline-row input[type="range"] {
-      flex: 1;
-      accent-color: var(--accent);
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .btn {
-      flex: 1;
-      min-width: 76px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 980px;
-      padding: 9px 14px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.15s var(--ease), background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .btn:hover:not(:disabled) {
-      background: var(--surface-muted);
-      transform: scale(1.01);
-    }
-
-    .btn:disabled {
-      opacity: 0.38;
-      cursor: not-allowed;
-    }
-
-    .btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    .btn.primary:hover:not(:disabled) {
-      background: var(--accent);
-      filter: brightness(1.08);
-    }
-
-    .table-wrap {
-      max-height: 280px;
-      overflow: auto;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      margin-bottom: 16px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-    }
-
-    th, td {
-      padding: 8px 12px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-
-    th {
-      position: sticky;
-      top: 0;
-      background: var(--surface-muted);
-      color: var(--text-muted);
-      font-weight: 600;
-      font-size: 0.76rem;
-    }
-
-    tr.row-active { background: var(--amber-soft); }
-    tr.row-selected { background: var(--green-soft); }
-    tr.row-rejected { background: var(--red-soft); opacity: 0.78; }
-
-    .status-tag {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 980px;
-      font-size: 0.72rem;
-      font-weight: 600;
-    }
-    .status-tag.ok { background: var(--green-soft); color: var(--green); }
-    .status-tag.warn { background: var(--amber-soft); color: var(--amber); }
-    .status-tag.bad { background: var(--red-soft); color: var(--red); }
-    .status-tag.wait { background: var(--surface-muted); color: var(--text-muted); }
-
-    .groups-box {
-      margin-bottom: 16px;
-    }
-
-    .groups-box h3, .code-box h3 {
-      margin: 0 0 8px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .group-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .group-chip {
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 4px 11px;
-      border-radius: 980px;
-      border: 1.5px solid var(--border);
-      background: var(--surface-muted);
-    }
-
-    .code-lines {
-      margin: 0;
-      padding: 12px;
-      border-radius: 14px;
-      background: var(--surface-muted);
-      border: 1px solid var(--border);
-      font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.77rem;
-      overflow-x: auto;
-    }
-
-    .code-line {
-      padding: 3px 8px;
-      border-radius: 6px;
-      white-space: pre;
-    }
-
-    .code-line.hl {
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    .compare-section {
-      margin-top: 20px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px;
-      box-shadow: var(--shadow);
-    }
-
-    .compare-section h2 {
-      margin: 0 0 12px;
-      font-size: 1.12rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-
-    .compare-scroll {
-      overflow-x: auto;
-    }
-
-    .theorem-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 14px;
-      margin-top: 16px;
-    }
-
-    .theorem-card {
-      background: var(--surface-muted);
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 0.86rem;
-      color: var(--text-muted);
-    }
-
-    .theorem-card strong {
-      display: block;
-      margin-bottom: 4px;
-      color: var(--text);
-      font-weight: 600;
-    }
-
-    footer {
-      margin-top: 32px;
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-    }
-
-    @media (max-width: 900px) {
-      .workspace {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    @media (max-width: 640px) {
-      .container { padding: 20px 14px 56px; }
-      .algo-tabs { grid-template-columns: 1fr; }
-      .theorem-grid { grid-template-columns: 1fr; }
-      .top-title { display: none; }
-      .btn { padding: 9px 10px; font-size: 0.82rem; }
-    }
-  </style>
+  <title>最小生成树（MST）多算法对比 · 算法可视化库</title>
+  <link rel="stylesheet" href="../assets/apple-lab.css">
 </head>
 <body>
   <header class="topbar">
@@ -622,30 +16,28 @@
   </header>
 
   <main class="container">
-    <section class="header-card">
-      <span class="kicker">第09周 · 图论 · 贪心算法</span>
-      <h1>最小生成树（MST）三大经典算法对比</h1>
-      <p>
-        在带权无向连通图中选出 <code>n - 1</code> 条边连接全部顶点，使总权重最小。切换 <strong>Prim</strong>、<strong>Kruskal</strong> 与 <strong>Borůvka</strong>，在《第09周-图-最小生成树》课件原图上单步对照它们的选边逻辑与数据结构变化。
-      </p>
+    <section class="lab-hero">
+      <span class="eyebrow">第 09 周 · 图论 · 贪心算法</span>
+      <h1>最小生成树（MST）三大经典算法</h1>
+      <p>基于《第09周-图-最小生成树》课件八节点路网与多种典型带权无向图，同屏对照 Prim、Kruskal 与 Borůvka 的选边过程、数据结构状态与复杂度。</p>
     </section>
 
-    <nav class="algo-tabs" aria-label="选择最小生成树算法">
-      <button class="algo-tab active" type="button" data-algo="prim">
+    <nav class="mode-bar" aria-label="选择最小生成树算法">
+      <button class="mode-btn active" type="button" data-algo="prim">
         <strong>Prim 算法（加点法 / PFS）</strong>
         <span>从起点出发，每步选最轻跨割边扩充生成树</span>
       </button>
-      <button class="algo-tab" type="button" data-algo="kruskal">
+      <button class="mode-btn" type="button" data-algo="kruskal">
         <strong>Kruskal 算法（加边法 + 并查集）</strong>
         <span>将全部边按权排序，借助并查集跳过成环边</span>
       </button>
-      <button class="algo-tab" type="button" data-algo="boruvka">
+      <button class="mode-btn" type="button" data-algo="boruvka">
         <strong>Borůvka 算法（并行合林法）</strong>
         <span>每轮每个连通分量同时选最轻出边批量合并</span>
       </button>
     </nav>
 
-    <section class="toolbar">
+    <section class="control-dock">
       <label>示例图
         <select id="graphSelect">
           <option value="course">课件八节点路网（第09周原图）</option>
@@ -661,49 +53,49 @@
         <select id="speedSelect">
           <option value="1400">0.5x 慢速</option>
           <option value="850" selected>1x 标准</option>
-          <option value="420">2x 快速</option>
+          <option value="400">2x 快速</option>
         </select>
       </label>
     </section>
 
-    <section class="workspace">
-      <div class="panel">
-        <div class="panel-head">
+    <section class="studio">
+      <div class="card">
+        <div class="card-head">
           <h2 id="graphTitle">课件八节点路网</h2>
-          <span class="muted" id="graphMeta"></span>
+          <span class="sub-label" id="graphMeta"></span>
         </div>
 
-        <div class="svg-wrap">
+        <div class="stage-frame">
           <svg id="graphSvg" viewBox="0 0 700 350" role="img" aria-label="带权无向图可视化画布"></svg>
         </div>
 
         <div class="legend">
-          <span class="legend-item"><span class="swatch selected"></span>已选树边</span>
-          <span class="legend-item"><span class="swatch active"></span>当前检查</span>
-          <span class="legend-item" id="legendCandidate"><span class="swatch candidate"></span>候选跨割边</span>
-          <span class="legend-item" id="legendRejected"><span class="swatch rejected"></span>成环跳过</span>
+          <span class="legend-item"><span class="line-swatch" style="background:var(--green)"></span>已选树边</span>
+          <span class="legend-item"><span class="line-swatch" style="background:var(--orange)"></span>当前检查</span>
+          <span class="legend-item" id="legendCandidate"><span class="line-swatch dashed" style="border-color:var(--accent)"></span>候选跨割边</span>
+          <span class="legend-item" id="legendRejected"><span class="line-swatch dashed" style="border-color:var(--red)"></span>成环跳过</span>
         </div>
 
         <div class="metrics">
-          <div class="metric"><span>当前总权重</span><strong id="metricWeight">0</strong></div>
-          <div class="metric"><span>已选边数</span><strong id="metricEdges">0</strong></div>
-          <div class="metric"><span>连通分量</span><strong id="metricComponents">0</strong></div>
+          <div class="metric"><span>当前总权重</span><strong id="mWeight">0</strong></div>
+          <div class="metric"><span>已选边数</span><strong id="mEdges">0</strong></div>
+          <div class="metric"><span>连通分量</span><strong id="mComps">0</strong></div>
         </div>
 
-        <div class="step-card" aria-live="polite">
-          <span class="phase-pill" id="stepPhase">初始化</span>
+        <div class="narration" aria-live="polite">
+          <span class="phase-badge" id="stepPhase">初始化</span>
           <h3 id="stepTitle">准备开始</h3>
           <p id="stepCopy"></p>
-          <div class="formula" id="stepFormula" hidden></div>
+          <div class="formula-pill" id="stepFormula" hidden></div>
         </div>
 
         <div class="transport">
-          <div class="timeline-row">
+          <div class="timeline">
             <span>进度</span>
             <input id="progressSlider" type="range" min="0" max="0" value="0">
             <span id="stepCounter">1 / 1</span>
           </div>
-          <div class="btn-row">
+          <div class="btn-group">
             <button class="btn" id="btnReset" type="button">↺ 重置</button>
             <button class="btn" id="btnPrev" type="button">‹ 上一步</button>
             <button class="btn" id="btnNext" type="button">下一步 ›</button>
@@ -712,113 +104,65 @@
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-head">
-          <h2 id="inspectorTitle">算法数据结构状态</h2>
-          <span class="muted" id="inspectorSub"></span>
+      <div class="card">
+        <div class="card-head">
+          <h2 id="inspTitle">算法数据结构状态</h2>
+          <span class="sub-label" id="inspSub"></span>
         </div>
 
-        <div class="table-wrap" id="stateTableWrap"></div>
+        <div class="table-shell" id="stateTable"></div>
 
-        <div class="groups-box">
-          <h3>当前连通分量（顶点集合）</h3>
-          <div class="group-chips" id="groupChips"></div>
-        </div>
+        <p class="section-label">当前连通分量（顶点集合）</p>
+        <div class="chip-strip" id="groupStrip"></div>
 
-        <div class="code-box">
-          <h3>同步伪代码</h3>
-          <div class="code-lines" id="codeLines"></div>
-        </div>
+        <p class="section-label">同步伪代码</p>
+        <div class="code-window" id="codeBox"></div>
       </div>
     </section>
 
-    <section class="compare-section">
+    <section class="card summary-card">
       <h2>三大最小生成树算法核心对比</h2>
-      <div class="compare-scroll">
+      <div class="scroll-x">
         <table>
           <thead>
-            <tr>
-              <th>算法</th>
-              <th>核心思路</th>
-              <th>关键数据结构</th>
-              <th>时间复杂度</th>
-              <th>适用场景</th>
-            </tr>
+            <tr><th>算法</th><th>核心思路</th><th>关键数据结构</th><th>时间复杂度</th><th>适用场景</th></tr>
           </thead>
           <tbody>
-            <tr>
-              <td><strong>Prim</strong></td>
-              <td>单树扩张（每次加入离当前树最近的顶点）</td>
-              <td>优先队列（最小堆） / 数组</td>
-              <td><code>O(V²)</code>（邻接矩阵）或 <code>O((V+E) log V)</code>（二叉堆）</td>
-              <td><strong>稠密图</strong>表现优异</td>
-            </tr>
-            <tr>
-              <td><strong>Kruskal</strong></td>
-              <td>全局按边权排序，逐条加入不成环的最小边</td>
-              <td>边排序 + 并查集（路径压缩 + 按秩合并）</td>
-              <td><code>O(E log E)</code></td>
-              <td><strong>稀疏图</strong>、边列表输入极简</td>
-            </tr>
-            <tr>
-              <td><strong>Borůvka</strong></td>
-              <td>每轮每个连通分量并行找出最轻出边并合并</td>
-              <td>并查集 + 每分量最小边数组</td>
-              <td><code>O(E log V)</code>（最多 <code>⌈log₂ V⌉</code> 轮）</td>
-              <td>天然适合<strong>并行计算</strong>与分布式大图</td>
-            </tr>
+            <tr><td><strong>Prim</strong></td><td>单树扩张（每次加入离当前树最近的顶点）</td><td>优先队列（最小堆） / 数组</td><td><code>O(V²)</code> 或 <code>O((V+E) log V)</code></td><td><strong>稠密图</strong>表现优异</td></tr>
+            <tr><td><strong>Kruskal</strong></td><td>全局按边权排序，逐条加入不成环的最小边</td><td>边排序 + 并查集</td><td><code>O(E log E)</code></td><td><strong>稀疏图</strong>、边列表输入极简</td></tr>
+            <tr><td><strong>Borůvka</strong></td><td>每轮每个连通分量并行找出最轻出边并合并</td><td>并查集 + 每分量最小边数组</td><td><code>O(E log V)</code>（≤ <code>⌈log₂ V⌉</code> 轮）</td><td>天然适合<strong>并行计算</strong>与大图</td></tr>
           </tbody>
         </table>
       </div>
-
-      <div class="theorem-grid">
-        <div class="theorem-card">
-          <strong>割性质（Cut Property）—— 为什么贪心是对的？</strong>
-          把顶点集任意划分为两个非空集合 <code>(S, V \ S)</code>，跨越该割的权重最小边一定属于某棵最小生成树。Prim、Kruskal 和 Borůvka 本质上都是在反复应用割性质！
+      <div class="insight-grid">
+        <div class="insight">
+          <strong>割性质（Cut Property）</strong>
+          将顶点集任意划分为两个非空集合 <code>(S, V \ S)</code>，跨越该割的权重最小边一定属于某棵最小生成树。Prim、Kruskal 和 Borůvka 本质上都在反复应用割性质。
         </div>
-        <div class="theorem-card">
-          <strong>唯一性与非连通图说明</strong>
-          若图中所有边权互不相同，则最小生成树唯一；存在等权边时可能有多种同权重的最优解。若图不连通，三种算法都会得到覆盖各连通分量的<strong>最小生成森林（MSF）</strong>。
+        <div class="insight">
+          <strong>唯一性与非连通图</strong>
+          边权互异时 MST 唯一；存在等权边时可能有多种最优解。图不连通时，三种算法都会生成覆盖所有连通分量的<strong>最小生成森林（MSF）</strong>。
         </div>
       </div>
     </section>
 
-    <footer>
-      课件原图《课件八节点路网》取自《第09周-图-最小生成树.pdf》 · 键盘快捷键：← 上一步 / → 下一步 / Space 播放暂停
-    </footer>
+    <footer>课件原图《课件八节点路网》取自《第09周-图-最小生成树.pdf》 · 键盘快捷键：← 上一步 / → 下一步 / Space 播放暂停</footer>
   </main>
 
+  <script src="../assets/apple-lab.js"></script>
   <script>
     (function () {
-      // Theme sync with hub
-      const rootEl = document.documentElement;
-      const themeBtn = document.getElementById("themeToggle");
-      function applyTheme(t) {
-        if (t === "dark") {
-          rootEl.setAttribute("data-theme", "dark");
-          themeBtn.textContent = "◐ 浅色外观";
-        } else {
-          rootEl.removeAttribute("data-theme");
-          themeBtn.textContent = "◐ 深色外观";
-        }
-        try { localStorage.setItem("dsa-viz-theme", t); } catch (_) {}
-      }
-      const saved = (() => { try { return localStorage.getItem("dsa-viz-theme"); } catch (_) { return null; } })();
-      applyTheme(saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-      themeBtn.addEventListener("click", () => applyTheme(rootEl.getAttribute("data-theme") === "dark" ? "light" : "dark"));
+      AppleLab.initTheme();
 
-      // Graph definitions
       function makeGraph(name, points, links) {
         const vertices = Object.keys(points);
-        const adjacency = Object.fromEntries(vertices.map(v => [v, []]));
-        const edges = links.map(([u, v, weight, bend = 0], id) => ({
-          id, u, v, weight, bend, label: `${u}–${v}`
-        }));
-        edges.forEach(edge => {
-          adjacency[edge.u].push({ to: edge.v, edge });
-          adjacency[edge.v].push({ to: edge.u, edge });
+        const adj = Object.fromEntries(vertices.map(v => [v, []]));
+        const edges = links.map(([u, v, weight, bend = 0], id) => ({ id, u, v, weight, bend, label: `${u}–${v}` }));
+        edges.forEach(e => {
+          adj[e.u].push({ to: e.v, edge: e });
+          adj[e.v].push({ to: e.u, edge: e });
         });
-        return { name, points, vertices, edges, adjacency };
+        return { name, points, vertices, edges, adj };
       }
 
       const GRAPHS = {
@@ -854,7 +198,7 @@
         ])
       };
 
-      const PSEUDOCODE = {
+      const CODE = {
         prim: [
           "1. cost[v] ← ∞, parent[v] ← null; cost[start] ← 0",
           "2. while 存在未加入树且 cost[u] < ∞ 的顶点:",
@@ -884,7 +228,7 @@
         ]
       };
 
-      const COMP_COLORS = ["#1d6f52", "#2563eb", "#9333ea", "#ea580c", "#0891b2", "#db2777", "#65a30d", "#4f46e5"];
+      const COMP_COLORS = ["#0071e3", "#248a3d", "#8944ab", "#c93400", "#0071a4", "#d70015", "#65a30d", "#4f46e5"];
 
       function createDSU(vertices) {
         const parent = Object.fromEntries(vertices.map(v => [v, v]));
@@ -913,51 +257,40 @@
         return { find, union, groups };
       }
 
-      function tracePrim(graph, start) {
-        const costs = Object.fromEntries(graph.vertices.map(v => [v, Infinity]));
-        const parentEdge = Object.fromEntries(graph.vertices.map(v => [v, null]));
+      function tracePrim(g, start) {
+        const costs = Object.fromEntries(g.vertices.map(v => [v, Infinity]));
+        const parentEdge = Object.fromEntries(g.vertices.map(v => [v, null]));
         const visited = new Set();
         const selected = [];
-        const dsu = createDSU(graph.vertices);
+        const dsu = createDSU(g.vertices);
         const frames = [];
         let total = 0, trees = 0;
 
         function snap(phase, title, copy, opts = {}) {
           const candidates = [];
-          graph.vertices.forEach(v => {
-            if (!visited.has(v) && parentEdge[v] !== null) candidates.push(parentEdge[v]);
-          });
+          g.vertices.forEach(v => { if (!visited.has(v) && parentEdge[v] !== null) candidates.push(parentEdge[v]); });
           frames.push({
-            algo: "prim",
-            phase, title, copy,
-            activeEdge: opts.edge ?? null,
-            activeNode: opts.node ?? null,
-            formula: opts.formula || "",
-            codeLine: opts.codeLine ?? 0,
-            total,
-            selected: [...selected],
-            candidates,
-            rejected: [],
-            visited: [...visited],
-            costs: { ...costs },
-            parentEdge: { ...parentEdge },
-            groups: dsu.groups()
+            algo: "prim", phase, title, copy,
+            activeEdge: opts.edge ?? null, activeNode: opts.node ?? null,
+            formula: opts.formula || "", codeLine: opts.codeLine ?? 0,
+            total, selected: [...selected], candidates, rejected: [],
+            visited: [...visited], costs: { ...costs }, parentEdge: { ...parentEdge }, groups: dsu.groups()
           });
         }
 
-        snap("初始化", `准备从 ${start} 启动 Prim`, "所有顶点初始连接代价为 ∞，待选起点代价将被设为 0。", { codeLine: 0 });
+        snap("初始化", `准备从 ${start} 启动 Prim`, "所有顶点初始连接代价为 ∞，起点代价设为 0。", { codeLine: 0 });
 
-        for (const root of [start, ...graph.vertices]) {
+        for (const root of [start, ...g.vertices]) {
           if (visited.has(root)) continue;
           trees++;
           costs[root] = 0;
-          snap("设定起点", `将 ${root} 设为当前树起点`, trees === 1
-            ? `设 cost[${root}] = 0，接下来每轮选择 cost 最小的未访问顶点接入树中。`
-            : `原连通分量已完成，另选未访问顶点 ${root} 开启新树（最小生成森林）。`, { node: root, codeLine: 0 });
+          snap("设定起点", `将 ${root} 设为当前树起点`,
+            trees === 1 ? `设 cost[${root}] = 0，接下来每轮选 cost 最小的未访问顶点接入树中。` : `另选未访问顶点 ${root} 开启新树。`,
+            { node: root, codeLine: 0 });
 
           while (true) {
             let best = null;
-            for (const v of graph.vertices) {
+            for (const v of g.vertices) {
               if (visited.has(v) || !Number.isFinite(costs[v])) continue;
               if (best === null || costs[v] < costs[best]) best = v;
             }
@@ -965,76 +298,51 @@
             visited.add(best);
             const eid = parentEdge[best];
             if (eid !== null) {
-              const e = graph.edges[eid];
+              const e = g.edges[eid];
               selected.push(eid);
               total += e.weight;
               dsu.union(e.u, e.v);
               snap("选入树边", `选入最轻跨割边 ${e.label}（权重 ${e.weight}）`,
-                `顶点 ${best} 当前接入代价最小（${e.weight}），将其并入生成树，总权重更新为 ${total}。`,
-                { node: best, edge: eid, codeLine: 3 });
+                `顶点 ${best} 当前接入代价最小（${e.weight}），总权重更新为 ${total}。`, { node: best, edge: eid, codeLine: 3 });
             } else {
-              snap("加入根节点", `顶点 ${best} 进入树集合`, `将根节点 ${best} 加入已访问集合，开始松弛它的所有邻边。`,
-                { node: best, codeLine: 3 });
+              snap("加入根节点", `顶点 ${best} 进入树集合`, `将根节点 ${best} 加入已访问集合，开始检查它的邻边。`, { node: best, codeLine: 3 });
             }
-
-            for (const { to: v, edge } of graph.adjacency[best]) {
+            for (const { to: v, edge } of g.adj[best]) {
               if (visited.has(v)) continue;
               const old = costs[v];
               const better = edge.weight < old;
-              if (better) {
-                costs[v] = edge.weight;
-                parentEdge[v] = edge.id;
-              }
-              snap(better ? "更新候选边" : "保留原候选",
-                `检查邻边 ${edge.label}（权重 ${edge.weight}）`,
-                better
-                  ? `经由 ${best} 连接 ${v} 更便宜，更新 cost[${v}] = ${edge.weight}。`
-                  : `${v} 已有更小或相等的连接代价（${old}），无需替换。`,
-                {
-                  node: best, edge: edge.id,
-                  formula: `cost[${v}] = min(${Number.isFinite(old) ? old : "∞"}, ${edge.weight}) = ${costs[v]}`,
-                  codeLine: better ? 6 : 5
-                });
+              if (better) { costs[v] = edge.weight; parentEdge[v] = edge.id; }
+              snap(better ? "更新候选边" : "保留原候选", `检查邻边 ${edge.label}（权重 ${edge.weight}）`,
+                better ? `经由 ${best} 连接 ${v} 更便宜，更新 cost[${v}] = ${edge.weight}。` : `${v} 已有更小或相等的连接代价（${old}）。`,
+                { node: best, edge: edge.id, formula: `cost[${v}] = min(${Number.isFinite(old) ? old : "∞"}, ${edge.weight}) = ${costs[v]}`, codeLine: better ? 6 : 5 });
             }
           }
         }
-
         snap("完成", trees === 1 ? "Prim 完成：最小生成树已生成" : "Prim 完成：最小生成森林已生成",
           `共选入 ${selected.length} 条树边，最小总权重为 ${total}。`, { codeLine: 1 });
         return frames;
       }
 
-      function traceKruskal(graph) {
-        const order = [...graph.edges].sort((a, b) => a.weight - b.weight || a.id - b.id).map(e => e.id);
-        const dsu = createDSU(graph.vertices);
-        const selected = [];
-        const rejected = [];
-        const frames = [];
+      function traceKruskal(g) {
+        const order = [...g.edges].sort((a, b) => a.weight - b.weight || a.id - b.id).map(e => e.id);
+        const dsu = createDSU(g.vertices);
+        const selected = [], rejected = [], frames = [];
         let total = 0;
 
         function snap(phase, title, copy, opts = {}) {
           frames.push({
-            algo: "kruskal",
-            phase, title, copy,
-            activeEdge: opts.edge ?? null,
-            activeNode: null,
-            formula: opts.formula || "",
-            codeLine: opts.codeLine ?? 0,
-            total,
-            order,
-            selected: [...selected],
-            candidates: [],
-            rejected: [...rejected],
-            visited: [],
-            groups: dsu.groups()
+            algo: "kruskal", phase, title, copy,
+            activeEdge: opts.edge ?? null, activeNode: null,
+            formula: opts.formula || "", codeLine: opts.codeLine ?? 0,
+            total, order, selected: [...selected], candidates: [], rejected: [...rejected],
+            visited: [], groups: dsu.groups()
           });
         }
 
-        snap("边排序", "将全部边按权值升序排列",
-          `共 ${order.length} 条边已排序，并查集初始化为 ${graph.vertices.length} 个独立集合。`, { codeLine: 0 });
+        snap("边排序", "将全部边按权值升序排列", `共 ${order.length} 条边已排序，并查集初始化为 ${g.vertices.length} 个独立集合。`, { codeLine: 0 });
 
         for (const eid of order) {
-          const e = graph.edges[eid];
+          const e = g.edges[eid];
           const ru = dsu.find(e.u), rv = dsu.find(e.v);
           if (ru !== rv) {
             dsu.union(e.u, e.v);
@@ -1042,388 +350,233 @@
             total += e.weight;
             snap("选边并合并", `选入 ${e.label}（权重 ${e.weight}）`,
               `Find(${e.u}) ≠ Find(${e.v})，加入该边不会成环，合并两个连通分量。总权重变为 ${total}。`,
-              { edge: eid, formula: `Find(${e.u})=${ru} ≠ Find(${e.v})=${rv}  ⇒  Union(${e.u}, ${e.v})`, codeLine: 4 });
+              { edge: eid, formula: `Find(${e.u})=${ru} ≠ Find(${e.v})=${rv}  ⇒  Union`, codeLine: 4 });
           } else {
             rejected.push(eid);
             snap("成环跳过", `跳过 ${e.label}（权重 ${e.weight}）`,
-              `Find(${e.u}) = Find(${e.v}) = ${ru}，两端已在同一连通分量中，加入将形成环。`,
+              `Find(${e.u}) = Find(${e.v}) = ${ru}，两端已在同一连通分量中。`,
               { edge: eid, formula: `Find(${e.u}) = Find(${e.v}) = ${ru}  ⇒  跳过`, codeLine: 5 });
           }
         }
-
         const comps = dsu.groups().length;
         snap("完成", comps === 1 ? "Kruskal 完成：最小生成树已生成" : "Kruskal 完成：最小生成森林已生成",
           `共选入 ${selected.length} 条树边，跳过 ${rejected.length} 条成环边，最小总权重为 ${total}。`, { codeLine: 6 });
         return frames;
       }
 
-      function traceBoruvka(graph) {
-        const dsu = createDSU(graph.vertices);
-        const selected = [];
-        const frames = [];
-        let total = 0;
-        let round = 0;
+      function traceBoruvka(g) {
+        const dsu = createDSU(g.vertices);
+        const selected = [], frames = [];
+        let total = 0, round = 0;
 
         function snap(phase, title, copy, opts = {}) {
           frames.push({
-            algo: "boruvka",
-            phase, title, copy,
-            activeEdge: opts.edge ?? null,
-            activeNode: null,
-            formula: opts.formula || "",
-            codeLine: opts.codeLine ?? 0,
-            total,
-            round,
-            cheapestRows: opts.cheapestRows || [],
-            selected: [...selected],
-            candidates: opts.candidates || [],
-            rejected: [],
-            visited: [],
-            groups: dsu.groups()
+            algo: "boruvka", phase, title, copy,
+            activeEdge: opts.edge ?? null, activeNode: null,
+            formula: opts.formula || "", codeLine: opts.codeLine ?? 0,
+            total, round, cheapestRows: opts.cheapestRows || [],
+            selected: [...selected], candidates: opts.candidates || [], rejected: [],
+            visited: [], groups: dsu.groups()
           });
         }
 
-        snap("初始化", "Borůvka 初始化：每个顶点独立成树",
-          `初始共有 ${graph.vertices.length} 个单节点连通分量，每轮每个分量同时找一条最轻出边。`, { codeLine: 0 });
+        snap("初始化", "Borůvka 初始化：每个顶点独立成树", `初始共有 ${g.vertices.length} 个连通分量，每轮并行找最轻出边。`, { codeLine: 0 });
 
         while (true) {
           const cheapest = new Map();
-          for (const e of graph.edges) {
+          for (const e of g.edges) {
             const ru = dsu.find(e.u), rv = dsu.find(e.v);
             if (ru === rv) continue;
             const better = (cur, cand) => !cur || cand.weight < cur.weight || (cand.weight === cur.weight && cand.id < cur.id);
             if (better(cheapest.get(ru), e)) cheapest.set(ru, e);
             if (better(cheapest.get(rv), e)) cheapest.set(rv, e);
           }
-
           if (cheapest.size === 0) break;
           round++;
 
-          const groups = dsu.groups();
-          const cheapestRows = groups.map(g => {
-            const r = dsu.find(g[0]);
-            const e = cheapest.get(r) || null;
-            return { group: g.join(", "), root: r, edge: e };
-          });
+          const cheapestRows = dsu.groups().map(grp => ({ group: grp.join(", "), edge: cheapest.get(dsu.find(grp[0])) || null }));
           const candIds = [...new Set([...cheapest.values()].map(e => e.id))];
-
-          snap(`第 ${round} 轮扫描`, `为每个分量找到最轻跨割边`,
-            `第 ${round} 轮共为活跃连通分量选出 ${candIds.length} 条候选最轻出边（蓝色虚线），准备批量合并。`,
+          snap(`第 ${round} 轮扫描`, "为每个分量找到最轻跨割边",
+            `第 ${round} 轮选出 ${candIds.length} 条候选最轻出边（蓝色虚线），准备批量合并。`,
             { candidates: candIds, cheapestRows, codeLine: 2 });
 
-          let mergedCount = 0;
+          let merged = 0;
           for (const eid of candIds) {
-            const e = graph.edges[eid];
+            const e = g.edges[eid];
             if (dsu.find(e.u) !== dsu.find(e.v)) {
               dsu.union(e.u, e.v);
               selected.push(eid);
               total += e.weight;
-              mergedCount++;
+              merged++;
               snap(`第 ${round} 轮合并`, `并入最轻出边 ${e.label}（权重 ${e.weight}）`,
                 `合并分量 ${e.u} 与 ${e.v}，当前总权重更新为 ${total}。`,
                 { edge: eid, candidates: candIds, cheapestRows, formula: `第 ${round} 轮：加入 ${e.label} (w=${e.weight})`, codeLine: 5 });
             }
           }
-          if (mergedCount === 0) break;
+          if (!merged) break;
         }
-
         const comps = dsu.groups().length;
         snap("完成", comps === 1 ? "Borůvka 完成：最小生成树已生成" : "Borůvka 完成：最小生成森林已生成",
           `共经历 ${round} 轮并行合并，选入 ${selected.length} 条树边，最小总权重为 ${total}。`, { codeLine: 6 });
         return frames;
       }
 
-      // App state
-      let state = {
-        algo: "prim",
-        graphKey: "course",
-        startNode: "A",
-        frames: [],
-        idx: 0,
-        timer: null
-      };
-
+      let algo = "prim", graphKey = "course", startNode = "A";
       const graphSelect = document.getElementById("graphSelect");
       const startSelect = document.getElementById("startSelect");
       const startWrap = document.getElementById("startWrap");
       const speedSelect = document.getElementById("speedSelect");
-      const svgEl = document.getElementById("graphSvg");
-      const slider = document.getElementById("progressSlider");
-      const btnPlay = document.getElementById("btnPlay");
-      const btnPrev = document.getElementById("btnPrev");
-      const btnNext = document.getElementById("btnNext");
-      const btnReset = document.getElementById("btnReset");
-
-      function stopPlay() {
-        if (state.timer) {
-          clearInterval(state.timer);
-          state.timer = null;
-        }
-        btnPlay.textContent = "▶ 自动播放";
-      }
+      const svg = document.getElementById("graphSvg");
 
       function populateStarts() {
-        const g = GRAPHS[state.graphKey];
-        startSelect.innerHTML = g.vertices.map(v => `<option value="${v}">${v}</option>`).join("");
-        if (!g.vertices.includes(state.startNode)) state.startNode = g.vertices[0];
-        startSelect.value = state.startNode;
+        const V = GRAPHS[graphKey].vertices;
+        startSelect.innerHTML = V.map(v => `<option value="${v}">${v}</option>`).join("");
+        if (!V.includes(startNode)) startNode = V[0];
+        startSelect.value = startNode;
       }
 
-      function rebuild() {
-        stopPlay();
-        const g = GRAPHS[state.graphKey];
-        startWrap.style.display = state.algo === "prim" ? "inline-flex" : "none";
-        document.getElementById("legendCandidate").style.display = state.algo === "kruskal" ? "none" : "inline-flex";
-        document.getElementById("legendRejected").style.display = state.algo === "kruskal" ? "inline-flex" : "none";
-
-        if (state.algo === "prim") state.frames = tracePrim(g, state.startNode);
-        else if (state.algo === "kruskal") state.frames = traceKruskal(g);
-        else state.frames = traceBoruvka(g);
-
-        state.idx = 0;
-        slider.max = Math.max(0, state.frames.length - 1);
-        render();
-      }
-
-      function edgeGeometry(g, e) {
-        const [x1, y1] = g.points[e.u];
-        const [x2, y2] = g.points[e.v];
-        const mx = (x1 + x2) / 2;
-        const my = (y1 + y2) / 2;
-        if (!e.bend) {
-          return { d: `M ${x1} ${y1} L ${x2} ${y2}`, lx: mx, ly: my };
-        }
-        const cx = mx;
-        const cy = my + e.bend;
-        // Quadratic bezier midpoint at t=0.5
-        const lx = 0.25 * x1 + 0.5 * cx + 0.25 * x2;
-        const ly = 0.25 * y1 + 0.5 * cy + 0.25 * y2;
-        return { d: `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`, lx, ly };
-      }
-
-      function renderGraph(g, frame) {
-        const selectedSet = new Set(frame.selected);
+      function renderFrame(frame) {
+        const g = GRAPHS[graphKey];
+        const selSet = new Set(frame.selected);
         const candSet = new Set(frame.candidates);
         const rejSet = new Set(frame.rejected);
-        const visitedSet = new Set(frame.visited);
-
-        // Component color map
-        const compColor = {};
-        frame.groups.forEach((grp, i) => {
-          const color = COMP_COLORS[i % COMP_COLORS.length];
-          grp.forEach(v => { compColor[v] = grp.length > 1 ? color : null; });
-        });
-
-        let html = "";
-        // Draw edges
-        g.edges.forEach(e => {
-          const { d, lx, ly } = edgeGeometry(g, e);
-          const isSelected = selectedSet.has(e.id);
-          const isActive = frame.activeEdge === e.id;
-          const isCand = candSet.has(e.id);
-          const isRej = rejSet.has(e.id);
-
-          let stroke = "var(--edge-default)";
-          let width = 2.2;
-          let dash = "";
-          let opacity = 0.85;
-
-          if (isRej) { stroke = "var(--red)"; width = 2.2; dash = "6 5"; opacity = 0.45; }
-          if (isCand) { stroke = "var(--blue)"; width = 3; dash = "7 5"; opacity = 0.95; }
-          if (isSelected) { stroke = "var(--green)"; width = 4.6; dash = ""; opacity = 1; }
-          if (isActive) { stroke = "var(--amber)"; width = 5.4; dash = ""; opacity = 1; }
-
-          html += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}" stroke-linecap="round" opacity="${opacity}" />`;
-
-          const pillBg = isActive ? "var(--amber)" : isSelected ? "var(--green)" : isCand ? "var(--blue)" : "var(--surface)";
-          const pillText = (isActive || isSelected || isCand) ? "#ffffff" : "var(--text)";
-          const pillBorder = (isActive || isSelected || isCand) ? pillBg : "var(--border)";
-          html += `
-            <g transform="translate(${lx}, ${ly})">
-              <rect x="-13" y="-11" width="26" height="22" rx="11" fill="${pillBg}" stroke="${pillBorder}" stroke-width="1.2" />
-              <text text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="${pillText}">${e.weight}</text>
-            </g>
-          `;
-        });
-
-        // Draw vertices
-        g.vertices.forEach(v => {
-          const [x, y] = g.points[v];
-          const isCurrent = frame.activeNode === v;
-          const inTree = visitedSet.has(v) || compColor[v];
-          const stroke = isCurrent ? "var(--amber)" : (compColor[v] || (visitedSet.has(v) ? "var(--accent)" : "var(--border)"));
-          const fill = isCurrent ? "var(--amber-soft)" : inTree ? "var(--surface)" : "var(--node-bg)";
-          const sw = isCurrent ? 4 : inTree ? 3.2 : 2;
-          html += `
-            <g transform="translate(${x}, ${y})">
-              ${isCurrent ? `<circle r="27" fill="none" stroke="var(--amber)" stroke-width="2" stroke-dasharray="4 3" opacity="0.8"/>` : ""}
-              <circle r="20" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
-              <text text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="800" fill="var(--text)">${v}</text>
-            </g>
-          `;
-        });
-
-        svgEl.innerHTML = html;
-      }
-
-      function renderInspector(g, frame) {
-        const titleEl = document.getElementById("inspectorTitle");
-        const subEl = document.getElementById("inspectorSub");
-        const wrap = document.getElementById("stateTableWrap");
-
-        if (frame.algo === "prim") {
-          titleEl.textContent = "Prim 顶点优先表（cost / parent）";
-          subEl.textContent = `已访问 ${frame.visited.length} / ${g.vertices.length}`;
-          const visitedSet = new Set(frame.visited);
-          const rows = g.vertices.map(v => {
-            const cost = Number.isFinite(frame.costs[v]) ? frame.costs[v] : "∞";
-            const pe = frame.parentEdge[v] !== null ? g.edges[frame.parentEdge[v]].label : "—";
-            const inTree = visitedSet.has(v);
-            const cls = frame.activeNode === v ? "row-active" : inTree ? "row-selected" : "";
-            const badge = inTree
-              ? `<span class="status-tag ok">在树中</span>`
-              : Number.isFinite(frame.costs[v])
-                ? `<span class="status-tag warn">候选</span>`
-                : `<span class="status-tag wait">未发现</span>`;
-            return `<tr class="${cls}"><td><strong>${v}</strong></td><td>${badge}</td><td>${cost}</td><td>${pe}</td></tr>`;
-          }).join("");
-          wrap.innerHTML = `<table><thead><tr><th>顶点</th><th>状态</th><th>cost[v]</th><th>连接边</th></tr></thead><tbody>${rows}</tbody></table>`;
-        } else if (frame.algo === "kruskal") {
-          titleEl.textContent = "Kruskal 排序边队列";
-          subEl.textContent = `共 ${frame.order.length} 条边`;
-          const sel = new Set(frame.selected);
-          const rej = new Set(frame.rejected);
-          const rows = frame.order.map(eid => {
-            const e = g.edges[eid];
-            let cls = "", tag = `<span class="status-tag wait">待检</span>`;
-            if (sel.has(eid)) { cls = "row-selected"; tag = `<span class="status-tag ok">已选</span>`; }
-            if (rej.has(eid)) { cls = "row-rejected"; tag = `<span class="status-tag bad">成环跳过</span>`; }
-            if (frame.activeEdge === eid) { cls = "row-active"; }
-            return `<tr class="${cls}"><td><strong>${e.label}</strong></td><td>${e.weight}</td><td>${tag}</td></tr>`;
-          }).join("");
-          wrap.innerHTML = `<table><thead><tr><th>边</th><th>权重</th><th>判定状态</th></tr></thead><tbody>${rows}</tbody></table>`;
-        } else {
-          titleEl.textContent = "Borůvka 每轮分量最轻出边";
-          subEl.textContent = frame.round ? `第 ${frame.round} 轮` : "初始化";
-          if (!frame.cheapestRows.length) {
-            wrap.innerHTML = `<div style="padding:14px;color:var(--text-muted);font-size:0.84rem;">点击“下一步”开始第 1 轮分量最轻出边扫描。</div>`;
-          } else {
-            const rows = frame.cheapestRows.map(r => {
-              const eText = r.edge ? `${r.edge.label}（权重 ${r.edge.weight}）` : "无跨分量边";
-              const isAct = r.edge && frame.activeEdge === r.edge.id;
-              return `<tr class="${isAct ? "row-active" : ""}"><td>{ ${r.group} }</td><td>${eText}</td></tr>`;
-            }).join("");
-            wrap.innerHTML = `<table><thead><tr><th>连通分量</th><th>最轻跨割出边</th></tr></thead><tbody>${rows}</tbody></table>`;
-          }
-        }
-
-        // Groups
-        document.getElementById("groupChips").innerHTML = frame.groups.map((grp, i) => {
-          const border = grp.length > 1 ? COMP_COLORS[i % COMP_COLORS.length] : "var(--border)";
-          return `<span class="group-chip" style="border-color:${border}">{ ${grp.join(", ")} }</span>`;
-        }).join("");
-
-        // Pseudocode
-        const lines = PSEUDOCODE[frame.algo];
-        document.getElementById("codeLines").innerHTML = lines.map((line, i) =>
-          `<div class="code-line${i === frame.codeLine ? " hl" : ""}">${line}</div>`
-        ).join("");
-      }
-
-      function render() {
-        const g = GRAPHS[state.graphKey];
-        const frame = state.frames[state.idx];
-        if (!frame) return;
+        const visSet = new Set(frame.visited);
 
         document.getElementById("graphTitle").textContent = g.name;
         document.getElementById("graphMeta").textContent = `${g.vertices.length} 顶点 · ${g.edges.length} 条边`;
-        document.getElementById("metricWeight").textContent = frame.total;
-        document.getElementById("metricEdges").textContent = `${frame.selected.length}`;
-        document.getElementById("metricComponents").textContent = `${frame.groups.length}`;
-
+        document.getElementById("mWeight").textContent = frame.total;
+        document.getElementById("mEdges").textContent = frame.selected.length;
+        document.getElementById("mComps").textContent = frame.groups.length;
         document.getElementById("stepPhase").textContent = frame.phase;
         document.getElementById("stepTitle").textContent = frame.title;
         document.getElementById("stepCopy").textContent = frame.copy;
 
-        const formulaEl = document.getElementById("stepFormula");
-        if (frame.formula) {
-          formulaEl.textContent = frame.formula;
-          formulaEl.hidden = false;
+        const fEl = document.getElementById("stepFormula");
+        if (frame.formula) { fEl.textContent = frame.formula; fEl.hidden = false; }
+        else { fEl.hidden = true; }
+
+        const compColor = {};
+        frame.groups.forEach((grp, i) => {
+          const c = COMP_COLORS[i % COMP_COLORS.length];
+          grp.forEach(v => { compColor[v] = grp.length > 1 ? c : null; });
+        });
+
+        let html = "";
+        g.edges.forEach(e => {
+          const { d, lx, ly } = AppleLab.edgePath(g.points[e.u], g.points[e.v], e.bend);
+          const isSel = selSet.has(e.id), isAct = frame.activeEdge === e.id, isCand = candSet.has(e.id), isRej = rejSet.has(e.id);
+          let stroke = "var(--edge-muted)", sw = 2.2, dash = "", op = 0.85;
+          if (isRej) { stroke = "var(--red)"; dash = "6 5"; op = 0.45; }
+          if (isCand) { stroke = "var(--accent)"; sw = 3; dash = "7 5"; op = 0.95; }
+          if (isSel) { stroke = "var(--green)"; sw = 4.6; dash = ""; op = 1; }
+          if (isAct) { stroke = "var(--orange)"; sw = 5.4; dash = ""; op = 1; }
+          html += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="${dash}" opacity="${op}" stroke-linecap="round"/>`;
+          const pillBg = isAct ? "var(--orange)" : isSel ? "var(--green)" : isCand ? "var(--accent)" : "var(--surface)";
+          const pillFg = (isAct || isSel || isCand) ? "#fff" : "var(--text)";
+          html += `
+            <g transform="translate(${lx}, ${ly})">
+              <rect x="-13" y="-10" width="26" height="20" rx="10" fill="${pillBg}" stroke="${isAct || isSel || isCand ? pillBg : "var(--border-strong)"}" stroke-width="1"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="${pillFg}">${e.weight}</text>
+            </g>
+          `;
+        });
+
+        g.vertices.forEach(v => {
+          const [x, y] = g.points[v];
+          const isCurr = frame.activeNode === v;
+          const stroke = isCurr ? "var(--orange)" : (compColor[v] || (visSet.has(v) ? "var(--green)" : "var(--edge-muted)"));
+          const fill = isCurr ? "var(--orange-soft)" : "var(--surface)";
+          html += `
+            <g transform="translate(${x}, ${y})">
+              ${isCurr ? `<circle r="27" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+              <circle r="20" fill="${fill}" stroke="${stroke}" stroke-width="${isCurr ? 3.8 : 2.8}"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="var(--text)">${v}</text>
+            </g>
+          `;
+        });
+        svg.innerHTML = html;
+
+        // Inspector
+        const titleEl = document.getElementById("inspTitle");
+        const subEl = document.getElementById("inspSub");
+        const tableEl = document.getElementById("stateTable");
+        if (frame.algo === "prim") {
+          titleEl.textContent = "Prim 顶点优先表（cost / parent）";
+          subEl.textContent = `已访问 ${frame.visited.length} / ${g.vertices.length}`;
+          const rows = g.vertices.map(v => {
+            const cost = Number.isFinite(frame.costs[v]) ? frame.costs[v] : "∞";
+            const pe = frame.parentEdge[v] !== null ? g.edges[frame.parentEdge[v]].label : "—";
+            const cls = frame.activeNode === v ? "hl-active" : visSet.has(v) ? "hl-done" : "";
+            const tag = visSet.has(v) ? `<span class="pill-tag green">在树中</span>` : Number.isFinite(frame.costs[v]) ? `<span class="pill-tag orange">候选</span>` : `<span class="pill-tag muted">未发现</span>`;
+            return `<tr class="${cls}"><td><strong>${v}</strong></td><td>${tag}</td><td>${cost}</td><td>${pe}</td></tr>`;
+          }).join("");
+          tableEl.innerHTML = `<table><thead><tr><th>顶点</th><th>状态</th><th>cost[v]</th><th>连接边</th></tr></thead><tbody>${rows}</tbody></table>`;
+        } else if (frame.algo === "kruskal") {
+          titleEl.textContent = "Kruskal 排序边队列";
+          subEl.textContent = `共 ${frame.order.length} 条边`;
+          const rows = frame.order.map(eid => {
+            const e = g.edges[eid];
+            let cls = "", tag = `<span class="pill-tag muted">待检</span>`;
+            if (selSet.has(eid)) { cls = "hl-done"; tag = `<span class="pill-tag green">已选</span>`; }
+            if (rejSet.has(eid)) { cls = "hl-bad"; tag = `<span class="pill-tag red">成环跳过</span>`; }
+            if (frame.activeEdge === eid) cls = "hl-active";
+            return `<tr class="${cls}"><td><strong>${e.label}</strong></td><td>${e.weight}</td><td>${tag}</td></tr>`;
+          }).join("");
+          tableEl.innerHTML = `<table><thead><tr><th>边</th><th>权重</th><th>判定状态</th></tr></thead><tbody>${rows}</tbody></table>`;
         } else {
-          formulaEl.hidden = true;
+          titleEl.textContent = "Borůvka 每轮分量最轻出边";
+          subEl.textContent = frame.round ? `第 ${frame.round} 轮` : "初始化";
+          if (!frame.cheapestRows.length) {
+            tableEl.innerHTML = `<div style="padding:14px;color:var(--text-2);font-size:0.82rem;">点击“下一步”开始第 1 轮分量最轻出边扫描。</div>`;
+          } else {
+            const rows = frame.cheapestRows.map(r => {
+              const eText = r.edge ? `${r.edge.label}（权 ${r.edge.weight}）` : "无跨分量边";
+              const isAct = r.edge && frame.activeEdge === r.edge.id;
+              return `<tr class="${isAct ? "hl-active" : ""}"><td>{ ${r.group} }</td><td>${eText}</td></tr>`;
+            }).join("");
+            tableEl.innerHTML = `<table><thead><tr><th>连通分量</th><th>最轻跨割出边</th></tr></thead><tbody>${rows}</tbody></table>`;
+          }
         }
 
-        slider.value = state.idx;
-        document.getElementById("stepCounter").textContent = `${state.idx + 1} / ${state.frames.length}`;
-        btnPrev.disabled = state.idx === 0;
-        btnNext.disabled = state.idx === state.frames.length - 1;
+        document.getElementById("groupStrip").innerHTML = frame.groups.map((grp, i) => {
+          const border = grp.length > 1 ? COMP_COLORS[i % COMP_COLORS.length] : "var(--border)";
+          return `<span class="chip" style="border-color:${border}">{ ${grp.join(", ")} }</span>`;
+        }).join("");
 
-        renderGraph(g, frame);
-        renderInspector(g, frame);
+        AppleLab.renderCode(document.getElementById("codeBox"), CODE[frame.algo], frame.codeLine);
       }
 
-      // Events
-      document.querySelectorAll(".algo-tab").forEach(btn => {
+      const player = AppleLab.createPlayer({
+        slider: document.getElementById("progressSlider"),
+        counter: document.getElementById("stepCounter"),
+        btnReset: document.getElementById("btnReset"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnNext: document.getElementById("btnNext"),
+        btnPlay: document.getElementById("btnPlay"),
+        speedSelect,
+        onRender: renderFrame
+      });
+
+      function rebuild() {
+        const g = GRAPHS[graphKey];
+        startWrap.style.display = algo === "prim" ? "inline-flex" : "none";
+        document.getElementById("legendCandidate").style.display = algo === "kruskal" ? "none" : "inline-flex";
+        document.getElementById("legendRejected").style.display = algo === "kruskal" ? "inline-flex" : "none";
+        const frames = algo === "prim" ? tracePrim(g, startNode) : algo === "kruskal" ? traceKruskal(g) : traceBoruvka(g);
+        player.setFrames(frames);
+      }
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
         btn.addEventListener("click", () => {
-          document.querySelectorAll(".algo-tab").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
           btn.classList.add("active");
-          state.algo = btn.dataset.algo;
+          algo = btn.dataset.algo;
           rebuild();
         });
       });
 
-      graphSelect.addEventListener("change", () => {
-        state.graphKey = graphSelect.value;
-        populateStarts();
-        rebuild();
-      });
-
-      startSelect.addEventListener("change", () => {
-        state.startNode = startSelect.value;
-        rebuild();
-      });
-
-      speedSelect.addEventListener("change", () => {
-        if (state.timer) {
-          stopPlay();
-          togglePlay();
-        }
-      });
-
-      slider.addEventListener("input", () => {
-        stopPlay();
-        state.idx = Number(slider.value);
-        render();
-      });
-
-      btnReset.addEventListener("click", () => { stopPlay(); state.idx = 0; render(); });
-      btnPrev.addEventListener("click", () => { stopPlay(); if (state.idx > 0) { state.idx--; render(); } });
-      btnNext.addEventListener("click", () => { stopPlay(); if (state.idx < state.frames.length - 1) { state.idx++; render(); } });
-
-      function togglePlay() {
-        if (state.timer) {
-          stopPlay();
-          return;
-        }
-        if (state.idx >= state.frames.length - 1) state.idx = 0;
-        btnPlay.textContent = "⏸ 暂停";
-        state.timer = setInterval(() => {
-          if (state.idx < state.frames.length - 1) {
-            state.idx++;
-            render();
-          } else {
-            stopPlay();
-          }
-        }, Number(speedSelect.value));
-      }
-      btnPlay.addEventListener("click", togglePlay);
-
-      window.addEventListener("keydown", (e) => {
-        if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-        if (e.key === "ArrowRight") { stopPlay(); if (state.idx < state.frames.length - 1) { state.idx++; render(); } }
-        else if (e.key === "ArrowLeft") { stopPlay(); if (state.idx > 0) { state.idx--; render(); } }
-        else if (e.key === " ") { e.preventDefault(); togglePlay(); }
-      });
+      graphSelect.addEventListener("change", () => { graphKey = graphSelect.value; populateStarts(); rebuild(); });
+      startSelect.addEventListener("change", () => { startNode = startSelect.value; rebuild(); });
 
       populateStarts();
       rebuild();

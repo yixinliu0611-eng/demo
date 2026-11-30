@@ -3,1098 +3,546 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="逐步演示 BFS、DFS、搜索树与有向图的拓扑排序。">
-  <title>图搜索实验室 · BFS、DFS 与拓扑排序</title>
-  <style>
-:root {
-  color-scheme: light;
-  --paper: #f1f4ee;
-  --white: #fffefa;
-  --ink: #192b29;
-  --muted: #4f6460;
-  --green: #1f6154;
-  --line: #d4dfd6;
-  --mint: #def0e7;
-  --blue: #405f89;
-  --blue-pale: #e5edf9;
-  --amber: #a23f22;
-  --amber-pale: #ffdfca;
-  --mono: "Cascadia Mono", Consolas, monospace;
-  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  background: var(--paper);
-  color: var(--ink);
-}
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; }
-h1, h2, p { margin: 0; }
-button, select, input { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: default; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-.wrap { width: min(1180px, calc(100% - 52px)); margin-inline: auto; }
-.masthead { border-bottom: 1px solid #cfdacf; background: #f8faf5; }
-.masthead-inner { display: flex; align-items: center; justify-content: space-between; gap: .8rem; min-height: 61px; }
-.brand { display: flex; align-items: center; gap: .65rem; color: var(--green); font-weight: 760; }
-.topic { color: var(--muted); font-size: .8rem; }
-.topic span { color: var(--amber); margin-inline: .24rem; }
-.intro { padding: 24px 0 22px; }
-.eyebrow { display: flex; align-items: center; gap: .55rem; color: var(--green); font: 700 .73rem var(--mono); letter-spacing: .14em; }
-.eyebrow span { width: 23px; height: 2px; background: #578579; }
-h1 { font-size: clamp(2.65rem, 5.5vw, 4.35rem); font-weight: 820; line-height: 1.15; letter-spacing: -.06em; margin: .3rem 0 .42rem; }
-h1 span { color: var(--green); }
-.intro > p:last-child { color: var(--muted); font-size: .91rem; line-height: 1.7; }
-.lab { background: var(--white); border: 1px solid #cbd9ce; border-radius: 15px; overflow: hidden; box-shadow: 0 8px 28px #162c2510; }
-.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); background: #eaf1e9; }
-.modes { display: flex; }
-.modes button { display: flex; align-items: center; gap: .55rem; min-height: 50px; border: 0; border-right: 1px solid var(--line); border-bottom: 3px solid transparent; padding: 7px 14px 5px; color: var(--ink); background: transparent; }
-.modes button b { font: 700 .87rem var(--mono); padding: 4px 5px; border: 1px solid #a8c8bb; border-radius: 5px; color: var(--green); }
-.modes button span { font-size: .81rem; font-weight: 750; }
-.modes button:hover { background: #e0ece4; }
-.modes button[aria-pressed="true"] { background: #d9ece1; border-bottom-color: var(--green); }
-.modes button[aria-pressed="true"] b { background: var(--green); border-color: var(--green); color: #fff; }
-.modes button:focus-visible { outline-offset: -4px; }
-.settings { display: flex; gap: .52rem; align-items: center; padding: .55rem .9rem; color: var(--muted); font-size: .79rem; }
-#topo-settings { flex-wrap: wrap; }
-.method-switch, .topo-example { display: flex; align-items: center; gap: .45rem; }
-.method-switch button { min-height: 31px; padding: 3px 7px; border: 1px solid #b0c6b8; border-radius: 5px; background: var(--white); color: var(--green); font-weight: 700; }
-.method-switch button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
-.settings select { border: 1px solid #b0c6b8; background: var(--white); border-radius: 5px; padding: 3px 5px; font-family: var(--mono); color: var(--ink); }
-.check { display: inline-flex; align-items: center; gap: .25rem; margin-left: .4rem; }
-input[type="checkbox"], input[type="range"] { accent-color: var(--green); cursor: pointer; }
-.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.diagram { min-width: 0; padding: 14px 16px 10px; }
-.diagram + .diagram { border-left: 1px solid var(--line); }
-.panel-head { display: flex; justify-content: space-between; align-items: center; gap: .45rem; }
-h2 { font-size: .97rem; font-weight: 760; }
-.pill { border: 1px solid var(--line); border-radius: 5px; color: var(--muted); background: #f8faf5; padding: 3px 7px; font-size: .72rem; white-space: nowrap; }
-.canvas { position: relative; margin-top: .55rem; border: 1px solid #dbe4db; border-radius: 9px; background-color: #f6f9f4; background-image: radial-gradient(#cbdcd1 1px, transparent 1px); background-size: 17px 17px; }
-.generated .canvas { background-color: #f0f7f3; }
-.canvas svg { display: block; width: 100%; height: clamp(220px, 23vw, 278px); }
-.degree-board { min-height: clamp(220px, 23vw, 278px); display: grid; align-items: center; padding: 6px 12px; background: #f2f8f3; }
-.degree-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .8rem; }
-.degree-table th, .degree-table td { padding: 4px 8px; border-bottom: 1px solid var(--line); }
-.degree-table thead { color: var(--muted); font-size: .75rem; }
-.degree-table tbody th, .degree-table td:first-of-type { font-family: var(--mono); }
-.degree-table tbody tr:last-child > * { border-bottom: 0; }
-.degree-table .done { background: var(--mint); }
-.degree-table .waiting { background: var(--blue-pale); }
-.degree-table .current { background: var(--amber-pale); }
-.empty-tree { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: .83rem; text-align: center; padding: 10px; }
-.edge, .arrow { --edge-color: #84948e; }
-.edge { stroke: var(--edge-color); stroke-width: 2; }
-.arrow { fill: var(--edge-color); }
-.edge.tree, .arrow.tree { --edge-color: var(--green); }
-.edge.forward, .arrow.forward { --edge-color: #b8346a; }
-.edge.backward, .arrow.backward { --edge-color: #2f5db6; }
-.edge.cross, .arrow.cross { --edge-color: #946510; }
-.edge.current, .arrow.current { --edge-color: var(--amber); }
-.edge.tree, .edge.forward, .edge.backward, .edge.cross { stroke-width: 2.8; }
-.edge.forward { stroke-dasharray: 8 4; }
-.edge.backward { stroke-dasharray: 3 4; }
-.edge.cross { stroke-dasharray: 10 3 2 3; }
-.edge.removed, .arrow.removed { --edge-color: #b1beb5; }
-.edge.removed { stroke-dasharray: 4 4; stroke-width: 1.6; }
-.edge-halo { stroke: var(--amber); stroke-width: 9; opacity: .22; stroke-linecap: round; }
-.node circle { fill: var(--white); stroke: #839e92; stroke-width: 2; }
-.node.waiting circle { fill: var(--blue-pale); stroke: var(--blue); }
-.node.done circle { fill: var(--mint); stroke: var(--green); }
-.node.current circle { fill: var(--amber-pale); stroke: var(--amber); stroke-width: 2.5; }
-.node text { text-anchor: middle; dominant-baseline: central; fill: var(--ink); font: 700 19px var(--mono); }
-.diagram-caption { margin-top: 6px; min-height: 1.4em; color: var(--muted); font-size: .74rem; line-height: 1.55; }
-.legend-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.2rem; padding: 0 16px 10px; }
-.legend { display: flex; flex-wrap: wrap; gap: .45rem .9rem; padding: 0; margin: 0; list-style: none; color: var(--muted); font-size: .73rem; }
-.legend li { display: flex; align-items: center; gap: .35rem; }
-.dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid; }
-.dot.current { background: var(--amber-pale); border-color: var(--amber); }
-.dot.waiting { background: var(--blue-pale); border-color: var(--blue); }
-.dot.done { background: var(--mint); border-color: var(--green); }
-.edge-key { width: 24px; height: 10px; }
-.legend small { padding: 1px 4px; border-radius: 4px; background: #ecf1eb; font-size: .68rem; white-space: nowrap; }
-.details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: .75rem; padding: 12px 16px; border-top: 1px solid var(--line); }
-.operation, .frontier { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f6f9f4; }
-.operation { background: #fff5e9; border-color: #ebd4bd; }
-.action-label, #step-count { font-family: var(--mono); }
-.action-label { font-size: .73rem; color: var(--amber); font-weight: 700; }
-.operation h2 { margin: 3px 0 4px; }
-.operation p:last-child { font-size: .82rem; line-height: 1.55; }
-.frontier .panel-head span { color: var(--muted); font-size: .73rem; }
-.frontier h2 { font-size: .83rem; }
-#dequeue-view { margin-bottom: .5rem; }
-.chips { display: flex; gap: .33rem; flex-wrap: wrap; align-items: center; margin: 5px 0 8px; padding: 0; list-style: none; min-height: 24px; }
-.chips:last-child { margin-bottom: 0; }
-.chips li { display: grid; place-items: center; min-width: 27px; min-height: 24px; border: 1px solid #a9bddb; border-radius: 5px; background: var(--blue-pale); color: #263d5f; font: 700 .83rem var(--mono); }
-.chips .empty { border: none; background: transparent; color: var(--muted); font-family: inherit; font-size: .74rem; font-weight: 400; }
-.chips .end { border-color: var(--blue); }
-.order li:not(.empty) { color: var(--green); background: var(--mint); border-color: #abcaba; }
-.order li.root { border-bottom: 3px solid #629986; }
-.transport { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem 1.2rem; border-top: 1px solid var(--line); background: #f6f9f4; padding: 10px 16px; }
-.timeline { display: flex; align-items: center; gap: .6rem; flex: 1 1 180px; color: var(--muted); font-size: .76rem; white-space: nowrap; }
-.timeline input { flex: 1; min-width: 45px; }
-#step-count { min-width: 50px; text-align: right; }
-.actions { display: flex; flex-wrap: wrap; gap: .4rem; }
-.actions button { min-height: 34px; padding: 5px 8px; border: 1px solid #c4d3c9; border-radius: 6px; color: var(--ink); background: var(--white); font-size: .79rem; }
-.actions button:not(:disabled):hover { background: var(--mint); }
-.actions button:disabled { color: #68766d; background: #edf1eb; }
-.actions .primary { min-width: 94px; color: #fff; background: var(--green); border-color: var(--green); }
-.actions .primary:hover { background: #16473c !important; }
-.edge-guide { margin-top: 13px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 11px; background: var(--white); }
-.edge-guide > p { margin-top: 5px; color: var(--muted); font-size: .8rem; line-height: 1.55; }
-.edge-guide-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; margin: .65rem 0 0; }
-.edge-guide-grid > div { padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #f6f9f4; }
-.edge-guide-grid dt { font-size: .83rem; font-weight: 760; }
-.edge-guide-grid code { font-family: var(--mono); color: var(--green); }
-.edge-guide-grid dd { margin: 4px 0 0; font-size: .8rem; line-height: 1.6; }
-.edge-guide-grid .edge-example { color: var(--muted); }
-.note { margin: 13px 0 27px; padding: 10px 13px; border-left: 3px solid #72a492; background: #e4eee6; display: flex; gap: .6rem; align-items: flex-start; border-radius: 0 7px 7px 0; }
-.note > span { color: var(--green); font: 700 1.15rem var(--mono); }
-.note h2 { font-size: .84rem; color: var(--green); margin-bottom: .24rem; }
-.note p { color: var(--muted); font-size: .81rem; line-height: 1.55; }
-
-@media (max-width: 690px) {
-  .wrap { width: calc(100% - 26px); }
-  .intro { padding: 18px 0 16px; }
-  .views, .details { grid-template-columns: 1fr; }
-  .edge-guide-grid { grid-template-columns: 1fr; }
-  .diagram + .diagram { border-left: 0; border-top: 1px solid var(--line); }
-  .diagram, .details, .transport { padding-inline: 11px; }
-  .legend-row { padding-inline: 11px; }
-  .canvas svg { height: clamp(190px, 60vw, 260px); }
-  .degree-board { min-height: clamp(190px, 60vw, 260px); padding-inline: 6px; }
-}
-@media (max-width: 420px) {
-  .modes { flex: 1; }
-  .modes button { flex: 1; flex-direction: column; justify-content: center; gap: .24rem; padding-inline: 7px; }
-  .settings { flex-basis: 100%; border-top: 1px solid var(--line); }
-}
-
-
-/* === Apple HIG Unified Design System Override === */
-:root {
-  color-scheme: light !important;
-  --paper: #f5f5f7 !important;
-  --white: #ffffff !important;
-  --surface: #ffffff !important;
-  --ink: #1d1d1f !important;
-  --muted: #6e6e73 !important;
-  --line: rgba(0, 0, 0, 0.08) !important;
-  --green: #0071e3 !important;
-  --indigo: #0071e3 !important;
-  --navy: #0071e3 !important;
-  --blue: #0071e3 !important;
-  --teal: #248a3d !important;
-  --pale-green: rgba(0, 113, 227, 0.10) !important;
-  --indigo-light: rgba(0, 113, 227, 0.10) !important;
-  --pale: rgba(0, 113, 227, 0.10) !important;
-  --blue-light: rgba(0, 113, 227, 0.10) !important;
-  --blue-pale: rgba(0, 113, 227, 0.10) !important;
-  --mint: rgba(52, 199, 89, 0.14) !important;
-  --teal-light: rgba(52, 199, 89, 0.14) !important;
-  --amber: #c93400 !important;
-  --accent: #0071e3 !important;
-  --orange: #c93400 !important;
-  --pale-amber: rgba(255, 149, 0, 0.15) !important;
-  --amber-pale: rgba(255, 149, 0, 0.15) !important;
-  --accent-light: rgba(0, 113, 227, 0.12) !important;
-  --warm: rgba(255, 149, 0, 0.15) !important;
-  --orange-light: rgba(255, 149, 0, 0.15) !important;
-  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-  --apple-nav: rgba(251, 251, 253, 0.78);
-  --apple-pill: rgba(118, 118, 128, 0.12);
-  --apple-shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.04);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark !important;
-  --paper: #000000 !important;
-  --white: #1c1c1e !important;
-  --surface: #1c1c1e !important;
-  --ink: #f5f5f7 !important;
-  --muted: #a1a1a6 !important;
-  --line: rgba(255, 255, 255, 0.12) !important;
-  --green: #2997ff !important;
-  --indigo: #2997ff !important;
-  --navy: #2997ff !important;
-  --blue: #2997ff !important;
-  --teal: #30d158 !important;
-  --pale-green: rgba(41, 151, 255, 0.16) !important;
-  --indigo-light: rgba(41, 151, 255, 0.16) !important;
-  --pale: rgba(41, 151, 255, 0.16) !important;
-  --blue-light: rgba(41, 151, 255, 0.16) !important;
-  --blue-pale: rgba(41, 151, 255, 0.16) !important;
-  --mint: rgba(48, 209, 88, 0.18) !important;
-  --teal-light: rgba(48, 209, 88, 0.18) !important;
-  --amber: #ff9f0a !important;
-  --accent: #2997ff !important;
-  --orange: #ff9f0a !important;
-  --pale-amber: rgba(255, 159, 10, 0.18) !important;
-  --amber-pale: rgba(255, 159, 10, 0.18) !important;
-  --accent-light: rgba(41, 151, 255, 0.18) !important;
-  --warm: rgba(255, 159, 10, 0.18) !important;
-  --orange-light: rgba(255, 159, 10, 0.18) !important;
-  --apple-nav: rgba(28, 28, 30, 0.78);
-  --apple-pill: rgba(118, 118, 128, 0.24);
-  --apple-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
-}
-
-body {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Hide legacy header since we replace with Apple frosted navbar */
-header.masthead, header.site-header {
-  display: none !important;
-}
-
-.apple-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 9999;
-  height: 52px;
-  background: var(--apple-nav);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--line);
-}
-
-.apple-topbar-inner {
-  max-width: 1180px;
-  height: 100%;
-  margin: 0 auto;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.apple-back {
-  color: var(--accent);
-  font-weight: 500;
-  font-size: 0.9rem;
-  text-decoration: none;
-  padding: 6px 4px;
-  transition: opacity 0.15s ease;
-}
-.apple-back:hover { opacity: 0.72; }
-
-.apple-top-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.apple-theme-btn {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  border-radius: 980px;
-  padding: 5px 13px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-/* Editorial intro */
-.intro h1 {
-  letter-spacing: -0.03em !important;
-  font-weight: 700 !important;
-}
-.intro .eyebrow {
-  color: var(--accent) !important;
-  font-weight: 600 !important;
-}
-
-/* Elevated Apple Cards */
-.panel, .input-card, .diagram, .lesson, .code-section, .card, .toolbar, .settings, .transport {
-  border-radius: 20px !important;
-  border-color: var(--line) !important;
-  box-shadow: var(--apple-shadow) !important;
-}
-
-.panel, .input-card, .diagram, .lesson, .code-section {
-  background: var(--surface) !important;
-}
-
-/* Segmented controls & mode tabs */
-.modes, .stages {
-  background: var(--apple-pill) !important;
-  padding: 4px !important;
-  border-radius: 16px !important;
-  border: none !important;
-  gap: 4px !important;
-}
-
-.modes button, .stages button {
-  border-radius: 12px !important;
-  border: none !important;
-  background: transparent !important;
-  color: var(--muted) !important;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important;
-}
-
-.modes button[aria-pressed="true"],
-.modes button.active,
-.stages button[aria-pressed="true"],
-.stages button.active {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--line) !important;
-}
-
-.modes button[aria-pressed="true"] strong,
-.stages button[aria-pressed="true"] strong {
-  color: var(--accent) !important;
-}
-
-/* Buttons & Inputs */
-.actions button, .transport button, button.primary, .input-row button {
-  border-radius: 980px !important;
-  font-weight: 600 !important;
-}
-
-button.primary {
-  background: var(--accent) !important;
-  border-color: var(--accent) !important;
-  color: #ffffff !important;
-}
-
-select, input[type="text"], input[type="search"], textarea {
-  border-radius: 12px !important;
-  border-color: var(--line) !important;
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-}
-
-input[type="range"] {
-  accent-color: var(--accent) !important;
-}
-
-pre, code {
-  font-family: var(--mono) !important;
-}
-
-pre {
-  border-radius: 14px !important;
-  border-color: var(--line) !important;
-}
-
-/* Keep canvas / SVG stages crisp & legible in dark mode */
-[data-theme="dark"] canvas,
-[data-theme="dark"] .tree-canvas,
-[data-theme="dark"] .canvas,
-[data-theme="dark"] .drawing,
-[data-theme="dark"] .chart {
-  background: #f5f5f7 !important;
-  border-radius: 14px !important;
-}
-
-@media (max-width: 640px) {
-  .apple-top-title { display: none; }
-}
-
-</style>
-  
-  
+  <title>图搜索实验室 · 算法可视化库</title>
+  <link rel="stylesheet" href="../assets/apple-lab.css">
 </head>
 <body>
-
-<header class="apple-topbar">
-  <div class="apple-topbar-inner">
-    <a class="apple-back" href="../index.html">‹ 知识库</a>
-    <span class="apple-top-title">图搜索实验室</span>
-    <button id="appleThemeToggle" class="apple-theme-btn" type="button">◐ 深色外观</button>
-  </div>
-</header>
-  <header class="masthead">
-    <div class="wrap masthead-inner">
-      <div class="brand">
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-          <rect width="34" height="34" rx="8" fill="#1f6154"/>
-          <path d="M8 17l9-8 9 8-9 8zM8 17h18" fill="none" stroke="#c5ecdc" stroke-width="1.5"/>
-          <g fill="#fff"><circle cx="8" cy="17" r="2.5"/><circle cx="17" cy="9" r="2.5"/><circle cx="26" cy="17" r="2.5"/><circle cx="17" cy="25" r="2.5"/></g>
-        </svg>
-        <span>算法实验室</span>
-      </div>
-      <span class="topic">数据结构 <span>/</span> 图</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back-link" href="../index.html">‹ 知识库</a>
+      <span class="top-title">图搜索实验室</span>
+      <button id="themeToggle" class="theme-btn" type="button">◐ 深色外观</button>
     </div>
   </header>
-  <main class="wrap">
-    <section class="intro" aria-labelledby="title">
-      <p class="eyebrow"><span></span> GRAPH SEARCH</p>
-      <h1 id="title">图搜索<span>实验室</span></h1>
-      <p>用 BFS 和 DFS 观察搜索树如何长出来，再用拓扑排序观察顶点如何按依赖关系依次输出。</p>
+
+  <main class="container">
+    <section class="lab-hero">
+      <span class="eyebrow">第 07 周 · 图论</span>
+      <h1>图搜索与拓扑排序实验室</h1>
+      <p>单步对比广度优先搜索（BFS）、深度优先搜索（DFS）的搜索树生成过程，以及有向无环图（DAG）的 Kahn 拓扑排序与判环。</p>
     </section>
 
-    <section class="lab" aria-label="图搜索演示">
-      <div class="toolbar">
-        <nav class="modes" aria-label="选择算法">
-          <button type="button" data-mode="bfs" aria-pressed="true"><b>BFS</b><span>广度优先</span></button>
-          <button type="button" data-mode="dfs" aria-pressed="false"><b>DFS</b><span>深度优先</span></button>
-          <button type="button" data-mode="topo" aria-pressed="false"><b>TOPO</b><span>拓扑排序</span></button>
-        </nav>
-        <div class="settings" id="search-settings">
-          <label for="start">起点</label>
-          <select id="start"></select>
-          <label class="check"><input id="all" type="checkbox" checked> 遍历全图</label>
-        </div>
-        <div class="settings" id="topo-settings" hidden>
-          <div class="method-switch" role="group" aria-label="拓扑排序算法">
-            <button type="button" data-topo-method="indegree" aria-pressed="true">零入度</button>
-            <button type="button" data-topo-method="outdegree" aria-pressed="false">零出度</button>
-          </div>
-          <div class="topo-example">
-            <label for="topo-graph">示例图</label>
-            <select id="topo-graph">
-              <option value="dag">无环图</option>
-              <option value="cycle">课件原图（有环）</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="views">
-        <section class="diagram original" aria-labelledby="graph-title">
-          <div class="panel-head"><h2 id="graph-title">原始有向图</h2><span class="pill" id="graph-count"></span></div>
-          <div class="canvas">
-            <svg id="graph" viewBox="0 0 420 300" role="img" aria-labelledby="graph-label"><title id="graph-label"></title><g class="drawing"></g></svg>
-          </div>
-          <p class="diagram-caption" id="neighbors"></p>
-        </section>
-        <section class="diagram generated" id="tree-panel" aria-labelledby="tree-title">
-          <div class="panel-head"><h2 id="tree-title">搜索树</h2><span class="pill" id="tree-count"></span></div>
-          <div class="canvas">
-            <svg id="tree" role="img" aria-labelledby="tree-label"><title id="tree-label"></title><g class="drawing"></g></svg>
-            <p id="tree-empty" class="empty-tree">开始后，顶点和树边会逐步出现</p>
-          </div>
-          <p class="diagram-caption" id="tree-caption"></p>
-        </section>
-        <section class="diagram" id="degree-panel" aria-labelledby="degree-title" hidden>
-          <div class="panel-head"><h2 id="degree-title">入度表</h2><span class="pill" id="remaining-count"></span></div>
-          <div class="canvas degree-board">
-            <table class="degree-table" aria-labelledby="degree-title">
-              <thead><tr><th scope="col">顶点</th><th scope="col" id="degree-column">当前入度</th><th scope="col">状态</th></tr></thead>
-              <tbody id="degrees"></tbody>
-            </table>
-          </div>
-          <p class="diagram-caption" id="degree-caption"></p>
-        </section>
-      </div>
+    <nav class="mode-bar" aria-label="选择图搜索算法">
+      <button class="mode-btn active" type="button" data-mode="bfs">
+        <strong>广度优先搜索 (BFS)</strong>
+        <span>队列逐层扩散，求无权图最短步数</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="dfs">
+        <strong>深度优先搜索 (DFS)</strong>
+        <span>沿分支纵深探索，记录发现/完成时刻</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="topo">
+        <strong>拓扑排序 (Kahn 算法)</strong>
+        <span>剥离入度为 0 的顶点并检测有向环</span>
+      </button>
+    </nav>
 
-      <div class="legend-row">
-        <ul class="legend" aria-label="操作与顶点状态">
-          <li><span class="dot current"></span>本步操作</li>
-          <li><span class="dot waiting"></span>队列或栈中</li>
-          <li><span class="dot done"></span><span id="done-label">已处理</span></li>
-        </ul>
-        <ul class="legend" id="search-edge-legend" aria-label="边的类型">
-          <li>
-            <svg class="edge-key" viewBox="0 0 24 10" aria-hidden="true"><line class="edge tree" x1="1" y1="5" x2="23" y2="5"/></svg>
-            TREE 树边
-          </li>
-          <li>
-            <svg class="edge-key" viewBox="0 0 24 10" aria-hidden="true"><line class="edge forward" x1="1" y1="5" x2="23" y2="5"/></svg>
-            FORWARD 前向边 <small id="bfs-forward-count">0 条</small>
-          </li>
-          <li>
-            <svg class="edge-key" viewBox="0 0 24 10" aria-hidden="true"><line class="edge backward" x1="1" y1="5" x2="23" y2="5"/></svg>
-            BACKWARD 后向边
-          </li>
-          <li>
-            <svg class="edge-key" viewBox="0 0 24 10" aria-hidden="true"><line class="edge cross" x1="1" y1="5" x2="23" y2="5"/></svg>
-            CROSS 跨边
-          </li>
-        </ul>
-        <ul class="legend" id="topo-edge-legend" aria-label="拓扑排序图例" hidden>
-          <li>
-            <svg class="edge-key" viewBox="0 0 24 10" aria-hidden="true"><line class="edge removed" x1="1" y1="5" x2="23" y2="5"/></svg>
-            已移除的边
-          </li>
-        </ul>
-      </div>
-      <div class="details">
-        <div class="operation" aria-live="polite" aria-atomic="true">
-          <p id="action-label" class="action-label"></p>
-          <h2 id="action-title"></h2>
-          <p id="action-copy"></p>
-        </div>
-        <div class="frontier">
-          <div class="panel-head"><h2 id="frontier-title"></h2><span id="frontier-hint"></span></div>
-          <ol id="frontier" class="chips" aria-labelledby="frontier-title"></ol>
-          <div id="dequeue-view" hidden>
-            <div class="panel-head"><h2 id="dequeue-title">出队顺序</h2><span>从图的末端开始</span></div>
-            <ol id="dequeue-order" class="chips" aria-labelledby="dequeue-title"></ol>
-          </div>
-          <div class="panel-head"><h2 id="order-title">发现顺序</h2><span id="order-count"></span></div>
-          <ol id="order" class="chips order" aria-labelledby="order-title"></ol>
-        </div>
-      </div>
-      <div class="transport">
-        <div class="timeline">
-          <label for="progress">演示进度</label>
-          <input id="progress" type="range" min="0" value="0" max="1">
-          <span id="step-count"></span>
-        </div>
-        <div class="actions">
-          <button id="reset" type="button">↺ 重置</button>
-          <button id="back" type="button">‹ 上一步</button>
-          <button id="next" type="button">下一步 ›</button>
-          <button id="play" type="button" class="primary">▶ 自动播放</button>
-        </div>
-      </div>
-      <noscript><p>请启用 JavaScript 以运行演示。</p></noscript>
+    <section class="control-dock">
+      <label>示例图
+        <select id="graphSelect">
+          <option value="undirected">经典无向连通图（8 节点）</option>
+          <option value="dag">课程先修有向无环图 DAG（7 节点）</option>
+          <option value="cyclic">含环有向图（拓扑判环演示）</option>
+        </select>
+      </label>
+      <label id="startWrap">起点
+        <select id="startSelect"></select>
+      </label>
+      <label>播放速度
+        <select id="speedSelect">
+          <option value="1300">0.5x 慢速</option>
+          <option value="820" selected>1x 标准</option>
+          <option value="380">2x 快速</option>
+        </select>
+      </label>
     </section>
 
-    <section class="edge-guide" id="edge-guide" aria-labelledby="edge-guide-title">
-      <div class="panel-head">
-        <h2 id="edge-guide-title">四种边怎么区分？</h2>
-        <span class="pill">以起点 a 为例</span>
+    <section class="studio">
+      <div class="card">
+        <div class="card-head">
+          <h2 id="graphTitle">经典无向连通图</h2>
+          <span class="sub-label" id="graphMeta"></span>
+        </div>
+
+        <div class="stage-frame">
+          <svg id="graphSvg" viewBox="0 0 700 350" role="img" aria-label="图搜索画布"></svg>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--orange)"></span>当前处理顶点</span>
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>在队列 / 栈中</span>
+          <span class="legend-item"><span class="dot" style="background:var(--green)"></span>已访问 / 已输出</span>
+          <span class="legend-item"><span class="line-swatch" style="background:var(--green)"></span>搜索树边</span>
+          <span class="legend-item"><span class="line-swatch dashed" style="border-color:var(--orange)"></span>正在检查边</span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>已访问 / 输出</span><strong id="mVisited">0</strong></div>
+          <div class="metric"><span>树边 / 已删边</span><strong id="mTreeEdges">0</strong></div>
+          <div class="metric"><span>辅助结构大小</span><strong id="mStruct">0</strong></div>
+        </div>
+
+        <div class="narration" aria-live="polite">
+          <span class="phase-badge" id="stepPhase">初始化</span>
+          <h3 id="stepTitle">准备开始</h3>
+          <p id="stepCopy"></p>
+        </div>
+
+        <div class="transport">
+          <div class="timeline">
+            <span>进度</span>
+            <input id="progressSlider" type="range" min="0" max="0" value="0">
+            <span id="stepCounter">1 / 1</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn" id="btnReset" type="button">↺ 重置</button>
+            <button class="btn" id="btnPrev" type="button">‹ 上一步</button>
+            <button class="btn" id="btnNext" type="button">下一步 ›</button>
+            <button class="btn primary" id="btnPlay" type="button">▶ 自动播放</button>
+          </div>
+        </div>
       </div>
-      <p>先看这条边是否首次发现目标，再看两个端点在搜索树中的关系。</p>
-      <dl class="edge-guide-grid">
-        <div>
-          <dt><code>TREE</code> 树边</dt>
-          <dd>沿这条边第一次发现目标顶点，于是把它连到当前顶点下面。</dd>
-          <dd class="edge-example">沿 a → b 首次发现 b，a 成为 b 的父结点。</dd>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 id="inspTitle">实时状态</h2>
+          <span class="sub-label" id="inspSub"></span>
         </div>
-        <div>
-          <dt><code>FORWARD</code> 前向边</dt>
-          <dd>从祖先直接指向隔了至少一层的后代。</dd>
-          <dd class="edge-example" id="forward-example"></dd>
-        </div>
-        <div>
-          <dt><code>BACKWARD</code> 后向边</dt>
-          <dd>从后代指回祖先。</dd>
-          <dd class="edge-example">g → a 指回 g 的祖先 a。</dd>
-        </div>
-        <div>
-          <dt><code>CROSS</code> 跨边</dt>
-          <dd>连接同一棵搜索树的不同分支，或连接搜索森林中的不同树。</dd>
-          <dd class="edge-example" id="cross-example"></dd>
-        </div>
-      </dl>
+
+        <p class="section-label">访问 / 拓扑输出序列</p>
+        <div class="chip-strip" id="orderStrip"></div>
+
+        <p class="section-label" id="structLabel">BFS 队列（队首 → 队尾）</p>
+        <div class="chip-strip" id="structStrip"></div>
+
+        <div class="table-shell" id="stateTable"></div>
+
+        <p class="section-label">同步伪代码</p>
+        <div class="code-window" id="codeBox"></div>
+      </div>
     </section>
 
-    <aside class="note">
-      <span aria-hidden="true">↳</span>
-      <div><h2 id="note-title"></h2><p id="note-copy"></p></div>
-    </aside>
+    <section class="card summary-card">
+      <h2>BFS、DFS 与拓扑排序对比</h2>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr><th>算法</th><th>辅助结构</th><th>时间复杂度</th><th>核心特性</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>BFS</strong></td><td>FIFO 队列</td><td><code>O(V + E)</code></td><td>按距起点的边数逐层扩展，首次发现即无权最短路径</td></tr>
+            <tr><td><strong>DFS</strong></td><td>递归栈 / 显式栈</td><td><code>O(V + E)</code></td><td>生成 DFS 森林与时间戳，是 Tarjan 强/双连通分量的基础</td></tr>
+            <tr><td><strong>Kahn 拓扑排序</strong></td><td>零入度队列</td><td><code>O(V + E)</code></td><td>若最终输出顶点数 <code>&lt; V</code>，则有向图必然存在环</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>第07周 · 图搜索实验室 · 键盘快捷键：← 上一步 / → 下一步 / Space 播放暂停</footer>
   </main>
-<script>/* search.js */
-"use strict";
 
-globalThis.GraphSearchLab = (() => {
-  const adjacency = {
-    a: ["b", "f", "c"],
-    b: ["c"],
-    c: [],
-    d: ["a", "e"],
-    e: ["f"],
-    f: ["g"],
-    g: ["a", "c"],
-  };
-  const vertices = Object.keys(adjacency);
-  const edges = vertices.flatMap(from => adjacency[from].map(to => [from, to]));
-  const dagEdges = edges.filter(([from, to]) => from !== "g" || to !== "a");
+  <script src="../assets/apple-lab.js"></script>
+  <script>
+    (function () {
+      AppleLab.initTheme();
 
-  function trace(mode, start, all) {
-    const frames = [];
-    const order = [];
-    const roots = [];
-    const frontier = [];
-    const parents = {};
-    const state = {};
-    const discovery = {};
-    const edgeTypes = {};
-
-    function record(label, title, copy, current = null, edge = null, type = null) {
-      if (type) edgeTypes[edge.join("-")] = type;
-      frames.push({
-        label, title, copy, current, edge,
-        order: [...order], roots: [...roots], frontier: [...frontier],
-        parents: { ...parents }, state: { ...state }, edgeTypes: { ...edgeTypes },
-      });
-    }
-
-    function discover(node, parent) {
-      if (parent === null) roots.push(node);
-      parents[node] = parent;
-      state[node] = "waiting";
-      discovery[node] = order.length;
-      order.push(node);
-      frontier.push(node);
-      const action = mode === "bfs" ? "加入队尾" : "压入递归栈";
-      if (parent === null) {
-        const reason = roots.length === 1 ? "从选定的起点出发" : "上一棵树已处理完，开始一棵新树";
-        record("新树根", `发现 ${node}`, `${reason}。把 ${node} ${action}，并设为这棵搜索树的根。`, node);
-      } else {
-        record("TREE · 树边", `发现 ${node}`, `沿 ${parent} → ${node} 第一次发现 ${node}。把它 ${action}，并在搜索树中连到父结点 ${parent}。`, node, [parent, node], "tree");
+      function makeGraph(name, directed, points, links) {
+        const vertices = Object.keys(points);
+        const adj = Object.fromEntries(vertices.map(v => [v, []]));
+        const edges = links.map(([u, v, bend = 0], id) => ({ id, u, v, bend }));
+        edges.forEach(e => {
+          adj[e.u].push({ to: e.v, id: e.id });
+          if (!directed) adj[e.v].push({ to: e.u, id: e.id });
+        });
+        return { name, directed, points, vertices, edges, adj };
       }
-    }
 
-    function isAncestor(ancestor, node) {
-      for (let parent = parents[node]; parent !== null; parent = parents[parent]) {
-        if (parent === ancestor) return true;
+      const GRAPHS = {
+        undirected: makeGraph("经典无向连通图（8 节点）", false, {
+          A: [95, 90], B: [255, 65], C: [445, 65], D: [605, 115],
+          E: [120, 255], F: [285, 225], G: [460, 255], H: [605, 265]
+        }, [
+          ["A", "B"], ["A", "E"], ["B", "C"], ["B", "F"],
+          ["C", "D"], ["C", "G"], ["D", "H"], ["E", "F"],
+          ["F", "G"], ["G", "H"]
+        ]),
+        dag: makeGraph("课程先修有向无环图 DAG（7 节点）", true, {
+          A: [90, 100], B: [90, 250], C: [260, 80], D: [260, 180],
+          E: [260, 275], F: [455, 130], G: [610, 180]
+        }, [
+          ["A", "C"], ["A", "D"], ["B", "D"], ["B", "E"],
+          ["C", "F"], ["D", "F"], ["D", "G"], ["E", "G"], ["F", "G"]
+        ]),
+        cyclic: makeGraph("含环有向图（拓扑判环演示）", true, {
+          A: [100, 175], B: [275, 85], C: [470, 85],
+          D: [590, 185], E: [440, 275], F: [260, 275]
+        }, [
+          ["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"],
+          ["E", "B", -28], ["A", "F"], ["F", "E"]
+        ])
+      };
+
+      const CODE = {
+        bfs: [
+          "1. 标记 start 已发现，dist[start] ← 0，入队 Q",
+          "2. while Q 非空:",
+          "3.     u ← Q.pop()",
+          "4.     for each 邻接顶点 v of u:",
+          "5.         if v 未发现:",
+          "6.             dist[v] ← dist[u] + 1; parent[v] ← u",
+          "7.             标记 v 已发现并入队 Q"
+        ],
+        dfs: [
+          "1. 设定递归/栈起点 start",
+          "2. function DFS(u):",
+          "3.     dTime[u] ← ++clock; 标记 u 已发现",
+          "4.     for each 邻接顶点 v of u:",
+          "5.         if v 未发现: parent[v] ← u; DFS(v)",
+          "6.     fTime[u] ← ++clock; 标记 u 已完成"
+        ],
+        topo: [
+          "1. 计算每个顶点的入度 indeg[v]",
+          "2. 将所有 indeg[v] == 0 的顶点放入队列 Q",
+          "3. while Q 非空:",
+          "4.     u ← Q.pop(); 追加 u 到拓扑序列",
+          "5.     for each 出边 u → v:",
+          "6.         if (--indeg[v] == 0) Q.push(v)",
+          "7. 若输出数 < V，说明图中存在有向环！"
+        ]
+      };
+
+      function traceBFS(g, start) {
+        const dist = Object.fromEntries(g.vertices.map(v => [v, Infinity]));
+        const parent = Object.fromEntries(g.vertices.map(v => [v, null]));
+        const seen = new Set();
+        const done = new Set();
+        const order = [];
+        const treeEdges = [];
+        const queue = [];
+        const frames = [];
+
+        function snap(phase, title, copy, opts = {}) {
+          frames.push({
+            mode: "bfs", phase, title, copy,
+            current: opts.current ?? null,
+            activeEdge: opts.edge ?? null,
+            codeLine: opts.codeLine ?? 0,
+            order: [...order],
+            struct: [...queue],
+            treeEdges: [...treeEdges],
+            seen: [...seen],
+            done: [...done],
+            dist: { ...dist },
+            parent: { ...parent }
+          });
+        }
+
+        seen.add(start);
+        dist[start] = 0;
+        queue.push(start);
+        snap("初始化", `从 ${start} 启动 BFS`, `将起点 ${start} 的层数设为 0 并加入队列。`, { current: start, codeLine: 0 });
+
+        while (queue.length) {
+          const u = queue.shift();
+          order.push(u);
+          snap("出队扩展", `取出队首顶点 ${u}（第 ${dist[u]} 层）`, `开始扫描 ${u} 的所有邻接边。`, { current: u, codeLine: 2 });
+
+          for (const { to: v, id } of g.adj[u]) {
+            if (!seen.has(v)) {
+              seen.add(v);
+              dist[v] = dist[u] + 1;
+              parent[v] = u;
+              treeEdges.push(id);
+              queue.push(v);
+              snap("发现新顶点", `发现 ${v}（经由 ${u} → ${v}）`,
+                `${v} 尚未被访问，设 dist[${v}] = ${dist[v]}，加入搜索树并入队。`,
+                { current: u, edge: id, codeLine: 6 });
+            } else {
+              snap("已访问跳过", `检查边 ${u}–${v}，${v} 已发现`, `${v} 已经在更早或同层被发现，跳过该边。`,
+                { current: u, edge: id, codeLine: 4 });
+            }
+          }
+          done.add(u);
+        }
+
+        snap("完成", "BFS 搜索完成", `共访问 ${order.length} 个顶点，访问顺序：${order.join(" → ")}。`, { codeLine: 1 });
+        return frames;
       }
-      return false;
-    }
 
-    function breadthFirst(root) {
-      discover(root, null);
-      while (frontier.length > 0) {
-        const node = frontier.shift();
-        state[node] = "scanning";
-        record("DEQUEUE · 出队", `展开 ${node} 的邻点`, `取出队首 ${node}，按显示的顺序检查它的所有出边。`, node);
-        for (const next of adjacency[node]) {
-          if (!state[next]) {
-            discover(next, node);
-          } else if (isAncestor(next, node)) {
-            record("BACKWARD · 后向边", `检查 ${node} → ${next}`,
-              `${next} 是 ${node} 在 BFS 树中的祖先，这条边指回祖先。`, node, [node, next], "backward");
-          } else {
-            record("CROSS · 跨边", `检查 ${node} → ${next}`,
-              `${next} 已经被发现，两个端点位于 BFS 森林的不同分支或不同的树中。`, node, [node, next], "cross");
+      function traceDFS(g, start) {
+        const dTime = Object.fromEntries(g.vertices.map(v => [v, null]));
+        const fTime = Object.fromEntries(g.vertices.map(v => [v, null]));
+        const parent = Object.fromEntries(g.vertices.map(v => [v, null]));
+        const seen = new Set();
+        const done = new Set();
+        const order = [];
+        const stack = [];
+        const treeEdges = [];
+        const frames = [];
+        let clock = 0;
+
+        function snap(phase, title, copy, opts = {}) {
+          frames.push({
+            mode: "dfs", phase, title, copy,
+            current: opts.current ?? null,
+            activeEdge: opts.edge ?? null,
+            codeLine: opts.codeLine ?? 0,
+            order: [...order],
+            struct: [...stack],
+            treeEdges: [...treeEdges],
+            seen: [...seen],
+            done: [...done],
+            dTime: { ...dTime },
+            fTime: { ...fTime },
+            parent: { ...parent }
+          });
+        }
+
+        snap("初始化", `准备从 ${start} 启动 DFS`, "沿着未访问的邻接边纵深前进，无路可走时回溯。", { codeLine: 0 });
+
+        function dfs(u) {
+          seen.add(u);
+          dTime[u] = ++clock;
+          order.push(u);
+          stack.push(u);
+          snap("发现顶点", `进入 ${u}（发现时刻 d = ${dTime[u]}）`, `将 ${u} 压入递归栈并检查其邻接边。`, { current: u, codeLine: 2 });
+
+          for (const { to: v, id } of g.adj[u]) {
+            if (!seen.has(v)) {
+              parent[v] = u;
+              treeEdges.push(id);
+              snap("深入树边", `沿树边 ${u} → ${v} 深入`, `${v} 尚未发现，递归进入 ${v}。`, { current: u, edge: id, codeLine: 4 });
+              dfs(v);
+            } else {
+              snap("非树边", `边 ${u}–${v} 指向已发现顶点 ${v}`, `${v} 已被访问，不沿此边继续深入。`, { current: u, edge: id, codeLine: 3 });
+            }
+          }
+
+          fTime[u] = ++clock;
+          done.add(u);
+          stack.pop();
+          snap("回溯完成", `完成 ${u}（完成时刻 f = ${fTime[u]}）`, `${u} 的所有出边均已探索完毕，弹出递归栈。`, { current: stack[stack.length - 1] || null, codeLine: 5 });
+        }
+
+        dfs(start);
+        snap("完成", "DFS 搜索完成", `共访问 ${order.length} 个顶点，发现顺序：${order.join(" → ")}。`, { codeLine: 5 });
+        return frames;
+      }
+
+      function traceTopo(g) {
+        const indeg = Object.fromEntries(g.vertices.map(v => [v, 0]));
+        g.edges.forEach(e => { indeg[e.v]++; });
+        const queue = g.vertices.filter(v => indeg[v] === 0);
+        const order = [];
+        const removedEdges = [];
+        const done = new Set();
+        const frames = [];
+
+        function snap(phase, title, copy, opts = {}) {
+          frames.push({
+            mode: "topo", phase, title, copy,
+            current: opts.current ?? null,
+            activeEdge: opts.edge ?? null,
+            codeLine: opts.codeLine ?? 0,
+            order: [...order],
+            struct: [...queue],
+            treeEdges: [...removedEdges],
+            seen: [...queue],
+            done: [...done],
+            indeg: { ...indeg }
+          });
+        }
+
+        snap("入度统计", "统计所有顶点入度并将零入度顶点入队",
+          queue.length ? `初始入度为 0 的顶点：${queue.join(", ")}。` : "没有任何入度为 0 的顶点，图中存在环！",
+          { codeLine: 1 });
+
+        while (queue.length) {
+          const u = queue.shift();
+          done.add(u);
+          order.push(u);
+          snap("输出顶点", `输出零入度顶点 ${u}`, `将 ${u} 加入拓扑排序序列，并移除它的所有出边。`, { current: u, codeLine: 3 });
+
+          for (const { to: v, id } of g.adj[u]) {
+            indeg[v]--;
+            removedEdges.push(id);
+            const becameZero = indeg[v] === 0;
+            if (becameZero) queue.push(v);
+            snap(becameZero ? "入度归零入队" : "减少邻接点入度",
+              `移除出边 ${u} → ${v}，indeg[${v}] = ${indeg[v]}`,
+              becameZero ? `${v} 的入度降为 0，可以排入队列等待输出！` : `${v} 仍有前置依赖（入度 ${indeg[v]}）。`,
+              { current: u, edge: id, codeLine: 5 });
           }
         }
-        state[node] = "done";
-        record("完成顶点", `${node} 的出边检查完毕`, frontier.length
-          ? "接下来从队首取出下一个待处理顶点。"
-          : "队列已空，这棵搜索树处理完毕。", node);
+
+        const hasCycle = order.length < g.vertices.length;
+        snap(hasCycle ? "检测到环" : "完成",
+          hasCycle ? "拓扑排序终止：图中存在有向环！" : "拓扑排序成功完成",
+          hasCycle
+            ? `仅输出 ${order.length} / ${g.vertices.length} 个顶点，剩余顶点入度均 > 0，构成有向环。`
+            : `全部 ${order.length} 个顶点均满足先修顺序：${order.join(" → ")}。`,
+          { codeLine: 6 });
+
+        return frames;
       }
-    }
 
-    function depthFirst(node, parent) {
-      discover(node, parent);
-      for (const next of adjacency[node]) {
-        if (!state[next]) {
-          depthFirst(next, node);
-          continue;
-        }
-        const title = `检查 ${node} → ${next}`;
-        const edge = [node, next];
-        if (state[next] === "waiting") {
-          record("BACKWARD · 后向边", title, `${next} 还在递归栈中，这条边指回祖先。`, node, edge, "backward");
-        } else if (discovery[node] < discovery[next]) {
-          record("FORWARD · 前向边", title, `${next} 是已经完成的后代，搜索树已经记录了它的父结点。`, node, edge, "forward");
-        } else {
-          record("CROSS · 跨边", title, `${next} 位于另一个已完成的分支或搜索树中。`, node, edge, "cross");
-        }
+      let mode = "bfs";
+      let graphKey = "undirected";
+      let startNode = "A";
+      const graphSelect = document.getElementById("graphSelect");
+      const startSelect = document.getElementById("startSelect");
+      const startWrap = document.getElementById("startWrap");
+      const speedSelect = document.getElementById("speedSelect");
+      const svg = document.getElementById("graphSvg");
+
+      function populateStarts() {
+        const g = GRAPHS[graphKey];
+        startSelect.innerHTML = g.vertices.map(v => `<option value="${v}">${v}</option>`).join("");
+        if (!g.vertices.includes(startNode)) startNode = g.vertices[0];
+        startSelect.value = startNode;
       }
-      frontier.pop();
-      state[node] = "done";
-      const target = frontier.at(-1);
-      record("RETURN · 回溯", `${node} 出栈`, target
-        ? `所有出边已检查完，返回 ${target}，继续检查它剩下的出边。`
-        : "这棵搜索树已经处理完。", node);
-    }
 
-    record("准备", `准备从 ${start} 出发`, all
-      ? "先搜索起点能到达的顶点，再从其余未发现的顶点开始，直到覆盖全图。"
-      : "沿有向边搜索起点可达的顶点，生成一棵搜索树。", start);
-    const candidates = all ? [start, ...vertices.filter(node => node !== start)] : [start];
-    for (const root of candidates) {
-      if (state[root]) continue;
-      if (mode === "bfs") breadthFirst(root);
-      else depthFirst(root, null);
-    }
-    record("完成", roots.length > 1 ? "搜索森林生成完毕" : "搜索树生成完毕",
-      `本次发现 ${order.length} 个顶点，选入 ${order.length - roots.length} 条树边。${roots.length > 1
-        ? `一共从 ${roots.join("、")} 开始了 ${roots.length} 棵树。`
-        : order.length < vertices.length ? "原图中仍有从该起点无法到达的顶点。" : ""}`);
-    return frames;
-  }
+      function renderFrame(frame) {
+        const g = GRAPHS[graphKey];
+        const doneSet = new Set(frame.done);
+        const seenSet = new Set(frame.seen);
+        const structSet = new Set(frame.struct);
+        const treeSet = new Set(frame.treeEdges);
 
-  function traceTopo(links, method = "indegree") {
-    const fromSink = method === "outdegree";
-    const degreeName = fromSink ? "出度" : "入度";
-    const edgesToRemove = fromSink ? "入边" : "出边";
-    const incident = Object.fromEntries(vertices.map(node => [node, []]));
-    const degree = Object.fromEntries(vertices.map(node => [node, 0]));
-    for (const [from, to] of links) {
-      incident[fromSink ? to : from].push([from, to]);
-      degree[fromSink ? from : to]++;
-    }
-    const frames = [];
-    const dequeueOrder = [];
-    const frontier = [];
-    const state = {};
-    const removed = {};
+        document.getElementById("graphTitle").textContent = g.name;
+        document.getElementById("graphMeta").textContent = `${g.vertices.length} 顶点 · ${g.edges.length} 条${g.directed ? "有向" : "无向"}边`;
+        document.getElementById("mVisited").textContent = `${frame.order.length} / ${g.vertices.length}`;
+        document.getElementById("mTreeEdges").textContent = frame.treeEdges.length;
+        document.getElementById("mStruct").textContent = frame.struct.length;
 
-    function record(label, title, copy, current = null, edge = null) {
-      const order = [...dequeueOrder];
-      if (fromSink) order.reverse();
-      frames.push({
-        label, title, copy, current, edge,
-        order, dequeueOrder: [...dequeueOrder], frontier: [...frontier], state: { ...state },
-        degree: { ...degree }, removed: { ...removed },
-      });
-    }
+        document.getElementById("stepPhase").textContent = frame.phase;
+        document.getElementById("stepTitle").textContent = frame.title;
+        document.getElementById("stepCopy").textContent = frame.copy;
 
-    record(`统计${degreeName}`, fromSink ? "数出每个顶点的出边" : "数出每个顶点的入边", fromSink
-      ? "出度是从该顶点出发的边数。出度为 0 的顶点可以先取出，放到当前拓扑序列的最左端。"
-      : "入度是指向该顶点的边数。入度为 0 的顶点可以先输出。");
-    for (const node of vertices) {
-      if (degree[node] !== 0) continue;
-      frontier.push(node);
-      state[node] = "waiting";
-      record("入队", `${node} 的初始${degreeName}为 0`, `把 ${node} 放入队尾，等它出队时再加入拓扑序列。`, node);
-    }
+        document.getElementById("inspSub").textContent = mode === "bfs" ? "队列逐层扩展" : mode === "dfs" ? "递归纵深探索" : "Kahn 零入度剥离";
+        document.getElementById("structLabel").textContent =
+          mode === "bfs" ? "BFS 队列（队首 → 队尾）" :
+          mode === "dfs" ? "DFS 递归栈（栈底 → 栈顶）" : "零入度队列（Kahn Queue）";
 
-    while (frontier.length) {
-      const node = frontier.shift();
-      dequeueOrder.push(node);
-      state[node] = "done";
-      const side = fromSink ? "最左端" : "最右端";
-      record("出队并输出", `把 ${node} 放到拓扑序列的${side}`, incident[node].length
-        ? `取出队首 ${node}。接下来逐条移除它的${edgesToRemove}。`
-        : `取出队首 ${node}。其他顶点的${degreeName}保持原样。`, node);
-      for (const [from, to] of incident[node]) {
-        const next = fromSink ? from : to;
-        const previous = degree[next];
-        degree[next]--;
-        removed[`${from}-${to}`] = true;
-        const ready = degree[next] === 0;
-        if (ready) {
-          frontier.push(next);
-          state[next] = "waiting";
-        }
-        record(`移除${edgesToRemove}`, `移除 ${from} → ${to}`,
-          `${next} 的${degreeName}从 ${previous} 减到 ${degree[next]}。${ready ? `把 ${next} 加入队尾。` : ""}`,
-          next, [from, to]);
+        // Draw SVG
+        let html = g.directed ? AppleLab.arrowDefs("gs") : "";
+        g.edges.forEach(e => {
+          const isAct = frame.activeEdge === e.id;
+          const isTree = treeSet.has(e.id);
+          const { d } = AppleLab.edgePath(g.points[e.u], g.points[e.v], e.bend, g.directed ? 22 : 0);
+          let stroke = "var(--edge-muted)", sw = 2.2, dash = "", marker = "gs-muted", op = 0.85;
+          if (isTree) {
+            stroke = mode === "topo" ? "var(--edge-muted)" : "var(--green)";
+            sw = mode === "topo" ? 1.8 : 4;
+            dash = mode === "topo" ? "5 5" : "";
+            marker = mode === "topo" ? "gs-muted" : "gs-green";
+            op = mode === "topo" ? 0.35 : 1;
+          }
+          if (isAct) { stroke = "var(--orange)"; sw = 4.6; dash = "7 4"; marker = "gs-orange"; op = 1; }
+          html += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-dasharray="${dash}" opacity="${op}" stroke-linecap="round" ${g.directed ? `marker-end="url(#${marker})"` : ""}/>`;
+        });
+
+        g.vertices.forEach(v => {
+          const [x, y] = g.points[v];
+          const isCurr = frame.current === v;
+          const isDone = doneSet.has(v);
+          const inSt = structSet.has(v) || seenSet.has(v);
+          const stroke = isCurr ? "var(--orange)" : isDone ? "var(--green)" : inSt ? "var(--accent)" : "var(--edge-muted)";
+          const fill = isCurr ? "var(--orange-soft)" : isDone ? "var(--green-soft)" : inSt ? "var(--accent-soft)" : "var(--surface)";
+          let sub = "";
+          if (mode === "bfs") sub = Number.isFinite(frame.dist[v]) ? `d=${frame.dist[v]}` : "∞";
+          else if (mode === "dfs") sub = frame.dTime[v] ? `${frame.dTime[v]}/${frame.fTime[v] || "·"}` : "";
+          else sub = `in=${frame.indeg[v]}`;
+
+          html += `
+            <g transform="translate(${x}, ${y})">
+              ${isCurr ? `<circle r="27" fill="none" stroke="var(--orange)" stroke-width="2" stroke-dasharray="4 3"/>` : ""}
+              <circle r="20" fill="${fill}" stroke="${stroke}" stroke-width="${isCurr ? 3.8 : 2.6}"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="15" font-weight="700" fill="var(--text)">${v}</text>
+              ${sub ? `<text y="31" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-2)">${sub}</text>` : ""}
+            </g>
+          `;
+        });
+        svg.innerHTML = html;
+
+        // Chips
+        document.getElementById("orderStrip").innerHTML = frame.order.length
+          ? frame.order.map((v, i) => `<span class="chip done">${i + 1}. ${v}</span>`).join("")
+          : `<span class="sub-label">尚未输出</span>`;
+
+        document.getElementById("structStrip").innerHTML = frame.struct.length
+          ? frame.struct.map(v => `<span class="chip active">${v}</span>`).join("")
+          : `<span class="sub-label">当前为空</span>`;
+
+        // Table
+        const rows = g.vertices.map(v => {
+          const cls = frame.current === v ? "hl-active" : doneSet.has(v) ? "hl-done" : "";
+          if (mode === "bfs") {
+            const d = Number.isFinite(frame.dist[v]) ? frame.dist[v] : "∞";
+            return `<tr class="${cls}"><td><strong>${v}</strong></td><td>${d}</td><td>${frame.parent[v] || "—"}</td></tr>`;
+          } else if (mode === "dfs") {
+            return `<tr class="${cls}"><td><strong>${v}</strong></td><td>${frame.dTime[v] || "—"}</td><td>${frame.fTime[v] || "—"}</td><td>${frame.parent[v] || "—"}</td></tr>`;
+          } else {
+            const st = doneSet.has(v) ? `<span class="pill-tag green">已输出</span>` : frame.indeg[v] === 0 ? `<span class="pill-tag blue">入度 0</span>` : `<span class="pill-tag muted">等待</span>`;
+            return `<tr class="${cls}"><td><strong>${v}</strong></td><td>${frame.indeg[v]}</td><td>${st}</td></tr>`;
+          }
+        }).join("");
+
+        const head = mode === "bfs" ? "<tr><th>顶点</th><th>层数 dist</th><th>前驱</th></tr>"
+          : mode === "dfs" ? "<tr><th>顶点</th><th>发现 d</th><th>完成 f</th><th>前驱</th></tr>"
+          : "<tr><th>顶点</th><th>当前入度</th><th>状态</th></tr>";
+        document.getElementById("stateTable").innerHTML = `<table><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+
+        AppleLab.renderCode(document.getElementById("codeBox"), CODE[mode], frame.codeLine);
       }
-    }
 
-    const remaining = vertices.length - dequeueOrder.length;
-    if (remaining) {
-      record("检测到环", "无法完成拓扑排序", `队列已空，还有 ${remaining} 个顶点未输出。剩余顶点中存在有向环。`);
-    } else {
-      record("完成", "得到一个有效的拓扑序列", fromSink
-        ? "把出队顺序倒过来，就得到拓扑序列。原图中每条边的起点都排在终点前面。"
-        : "所有顶点均已输出。原图中每条边的起点都排在终点前面。");
-    }
-    return frames;
-  }
-
-  return { adjacency, vertices, edges, dagEdges, trace, traceTopo };
-})();
-
-</script>
-<script>/* app.js */
-"use strict";
-
-(() => {
-  const { adjacency, vertices, edges, dagEdges, trace, traceTopo } = globalThis.GraphSearchLab;
-  const $ = id => document.getElementById(id);
-  const modeButtons = [...document.querySelectorAll("[data-mode]")];
-  const methodButtons = [...document.querySelectorAll("[data-topo-method]")];
-  const positions = {
-    a: [190, 145], b: [64, 145], c: [64, 247], d: [190, 47],
-    e: [327, 47], f: [327, 145], g: [327, 247],
-  };
-  const descriptions = {
-    bfs: ["BFS 按层扩展", "从队首取出顶点，新发现的邻点加到队尾。对同一棵 BFS 树，每个顶点到根的树上距离，就是原图中从根到它的最少边数。"],
-    dfs: ["DFS 沿分支深入", "发现邻点后立刻进入它的递归调用。当前顶点的出边检查完才出栈，回到父结点继续检查。"],
-    indegree: ["零入度从序列前端开始", "取出零入度顶点，追加到拓扑序列的右端，再移除它的出边。队列耗尽时，若还有顶点未输出，图中就有环。"],
-    outdegree: ["零出度从序列末端开始", "取出零出度顶点，放到当前拓扑序列的左端，再移除它的入边。最后的拓扑序列就是出队顺序的逆序。队列提前耗尽同样表示图中有环。"],
-  };
-  const edgeKinds = ["unseen", "current", "tree", "forward", "backward", "cross", "removed"];
-  let mode = "bfs";
-  let topoMethod = "indegree";
-  let graphEdges = edges;
-  let frames;
-  let layout;
-  let step = 0;
-  let timer = null;
-
-  function element(tag, content) {
-    const item = document.createElement(tag);
-    item.textContent = content;
-    return item;
-  }
-
-  function svg(tag, attributes, content) {
-    const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
-    if (content !== undefined) item.textContent = content;
-    return item;
-  }
-
-  function addMarkers(diagram) {
-    const defs = svg("defs", {});
-    for (const kind of edgeKinds) {
-      const marker = svg("marker", {
-        id: `${diagram.id}-${kind}`, viewBox: "0 0 8 8", markerWidth: 9, markerHeight: 9,
-        refX: 7.8, refY: 4, orient: "auto", markerUnits: "userSpaceOnUse",
+      const player = AppleLab.createPlayer({
+        slider: document.getElementById("progressSlider"),
+        counter: document.getElementById("stepCounter"),
+        btnReset: document.getElementById("btnReset"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnNext: document.getElementById("btnNext"),
+        btnPlay: document.getElementById("btnPlay"),
+        speedSelect,
+        onRender: renderFrame
       });
-      marker.append(svg("path", { d: "M0 0L8 4L0 8Z", class: `arrow ${kind}` }));
-      defs.append(marker);
-    }
-    diagram.append(defs);
-  }
 
-  function treeLayout(frame) {
-    const children = Object.fromEntries(frame.order.map(node => [node, []]));
-    for (const node of frame.order) {
-      const parent = frame.parents[node];
-      if (parent !== null) children[parent].push(node);
-    }
-    const leaves = frame.order.filter(node => !children[node].length).length;
-    const result = {};
-    let leaf = 0;
-    let maxDepth = 0;
-    function place(node, depth) {
-      maxDepth = Math.max(depth, maxDepth);
-      const childXs = children[node].map(child => place(child, depth + 1));
-      const x = childXs.length ? (childXs[0] + childXs.at(-1)) / 2 : (leaf++ + .5) * 420 / leaves;
-      result[node] = [x, depth * 65];
-      return x;
-    }
-    frame.roots.forEach(root => place(root, 0));
-    const height = Math.max(260, maxDepth * 65 + 84);
-    for (const point of Object.values(result)) point[1] += (height - maxDepth * 65) / 2;
-    return { positions: result, height };
-  }
+      function rebuild() {
+        if (mode === "topo" && !GRAPHS[graphKey].directed) {
+          graphKey = "dag";
+          graphSelect.value = "dag";
+          populateStarts();
+        }
+        startWrap.style.display = mode === "topo" ? "none" : "inline-flex";
+        const g = GRAPHS[graphKey];
+        const frames = mode === "bfs" ? traceBFS(g, startNode) : mode === "dfs" ? traceDFS(g, startNode) : traceTopo(g);
+        player.setFrames(frames);
+      }
 
-  function draw(diagram, points, nodes, links, frame) {
-    const highlights = [];
-    const lines = links.map(([from, to]) => {
-      const [x1, y1] = points[from];
-      const [x2, y2] = points[to];
-      const distance = Math.hypot(x2 - x1, y2 - y1);
-      const dx = (x2 - x1) / distance;
-      const dy = (y2 - y1) / distance;
-      const active = from === frame.edge?.[0] && to === frame.edge[1];
-      const key = `${from}-${to}`;
-      const type = frame.edgeTypes?.[key];
-      const removed = frame.removed?.[key];
-      const kind = type ?? (active ? "current" : removed ? "removed" : "unseen");
-      const segment = {
-        x1: x1 + 19 * dx, y1: y1 + 19 * dy, x2: x2 - 20 * dx, y2: y2 - 20 * dy,
-      };
-      if (active) highlights.push(svg("line", { ...segment, class: "edge-halo" }));
-      const line = svg("line", {
-        ...segment, class: `edge ${kind}`,
-        "marker-end": `url(#${diagram.id}-${kind})`,
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          mode = btn.dataset.mode;
+          rebuild();
+        });
       });
-      const label = `${from} → ${to}`;
-      const detail = type?.toUpperCase() ?? (removed ? "已移除" : "");
-      line.append(svg("title", {}, detail ? `${label} · ${detail}` : label));
-      return line;
-    });
-    const circles = nodes.map(node => {
-      const [x, y] = points[node];
-      const kind = node === frame.current ? "current" : frame.state[node] ?? "";
-      const group = svg("g", { class: `node ${kind}`, transform: `translate(${x} ${y})` });
-      group.append(svg("circle", { r: 18 }), svg("text", { x: 0, y: 0 }, node));
-      return group;
-    });
-    diagram.querySelector(".drawing").replaceChildren(...highlights, ...lines, ...circles);
-  }
 
-  function showList(list, items, empty, special, style) {
-    list.replaceChildren(...(items.length ? items.map(item => {
-      const li = element("li", item);
-      if (special.includes(item)) li.className = style;
-      return li;
-    }) : [Object.assign(element("li", empty), { className: "empty" })]));
-  }
+      graphSelect.addEventListener("change", () => {
+        graphKey = graphSelect.value;
+        populateStarts();
+        if (mode === "topo" && !GRAPHS[graphKey].directed) {
+          mode = "bfs";
+          document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "bfs"));
+        }
+        rebuild();
+      });
 
-  function renderTree(frame) {
-    const treeLinks = frame.order.filter(node => frame.parents[node] !== null).map(node => [frame.parents[node], node]);
-    draw($("tree"), layout.positions, frame.order, treeLinks, frame);
-    $("tree-empty").hidden = frame.order.length > 0;
-    $("tree-title").textContent = frame.roots.length > 1 ? "搜索森林" : "搜索树";
-    $("tree-count").textContent = `${frame.order.length} 个顶点 · ${treeLinks.length} 条树边`;
-    $("tree-caption").textContent = frame.roots.length
-      ? `根结点 ${frame.roots.join("、")}`
-      : "首次发现顶点的边会在右图出现。";
-    $("tree-label").textContent = frame.roots.length
-      ? `根结点为 ${frame.roots.join("、")}。树边 ${treeLinks.map(edge => edge.join("到")).join("、") || "暂为空"}。`
-      : "搜索尚未开始。";
-    const neighbors = frame.current ? adjacency[frame.current] : null;
-    $("neighbors").textContent = neighbors
-      ? `${frame.current} 的出边检查顺序 ${neighbors.join(" → ") || "无出边"}`
-      : "按箭头方向沿出边搜索。";
-  }
+      startSelect.addEventListener("change", () => { startNode = startSelect.value; rebuild(); });
 
-  function renderDegrees(frame, fromSink) {
-    const waitingOn = fromSink ? "等待后继顶点" : "等待前置顶点";
-    const rows = vertices.map(node => {
-      const row = document.createElement("tr");
-      const state = frame.state[node];
-      const degree = frame.degree[node];
-      const status = state === "done" ? "已输出" : state === "waiting" ? "已入队" : degree === 0 ? "可入队" : waitingOn;
-      row.className = node === frame.current ? "current" : state ?? "";
-      const header = element("th", node);
-      header.scope = "row";
-      row.append(header, element("td", degree), element("td", status));
-      return row;
-    });
-    $("degrees").replaceChildren(...rows);
-    $("remaining-count").textContent = `还有 ${vertices.length - frame.order.length} 个顶点待输出`;
-  }
-
-  function render() {
-    const frame = frames[step];
-    const end = frames.length - 1;
-    const topo = mode === "topo";
-    const fromSink = topo && topoMethod === "outdegree";
-    draw($("graph"), positions, vertices, graphEdges, frame);
-    $("graph-label").textContent = "有向边 " + graphEdges.map(edge => {
-      const key = edge.join("-");
-      const detail = frame.edgeTypes?.[key]?.toUpperCase() ?? (frame.removed?.[key] ? "已移除" : "");
-      return edge.join("到") + (detail ? `（${detail}）` : "");
-    }).join("、");
-    if (topo) renderDegrees(frame, fromSink);
-    else renderTree(frame);
-
-    $("action-label").textContent = frame.label;
-    $("action-title").textContent = frame.title;
-    $("action-copy").textContent = frame.copy;
-    const usesQueue = mode !== "dfs";
-    $("frontier-title").textContent = topo ? fromSink ? "零出度队列" : "零入度队列" : usesQueue ? "BFS 队列" : "DFS 递归栈";
-    $("frontier-hint").textContent = usesQueue ? "左端是队首" : "右端是栈顶";
-    const endNode = usesQueue ? frame.frontier[0] : frame.frontier.at(-1);
-    showList($("frontier"), frame.frontier, usesQueue ? "空队列" : "空栈", [endNode], "end");
-    if (fromSink) showList($("dequeue-order"), frame.dequeueOrder, "尚未有顶点出队", [], "");
-    $("order-title").textContent = topo ? "拓扑序列" : "发现顺序";
-    showList($("order"), frame.order, topo ? "尚未输出顶点" : "尚未发现顶点", frame.roots ?? [], "root");
-    $("order-count").textContent = `${frame.order.length} / ${vertices.length}`;
-    $("progress").max = end;
-    $("progress").value = step;
-    $("progress").setAttribute("aria-valuetext", `第 ${step} 步，共 ${end} 步`);
-    $("step-count").textContent = `${step} / ${end}`;
-    $("back").disabled = step === 0;
-    $("reset").disabled = step === 0 && timer === null;
-    $("next").disabled = step === end;
-    $("play").textContent = timer !== null ? "Ⅱ 暂停" : step === end ? "↺ 重播" : "▶ 自动播放";
-  }
-
-  function stop() {
-    if (timer !== null) clearInterval(timer);
-    timer = null;
-  }
-
-  function seek(value) {
-    stop();
-    step = Math.max(0, Math.min(frames.length - 1, value));
-    render();
-  }
-
-  function resetModel() {
-    const topo = mode === "topo";
-    const dag = topo && $("topo-graph").value !== "cycle";
-    const fromSink = topo && topoMethod === "outdegree";
-    graphEdges = dag ? dagEdges : edges;
-    if (topo) {
-      frames = traceTopo(graphEdges, topoMethod);
-      $("neighbors").textContent = dag
-        ? "从课件原图去掉 g → a，得到这张有向无环图。"
-        : "课件原图保留了 g → a，其中有环 a → f → g → a。";
-      const degreeName = fromSink ? "出度" : "入度";
-      $("degree-title").textContent = `${degreeName}表`;
-      $("degree-column").textContent = `当前${degreeName}`;
-      $("degree-caption").textContent = fromSink
-        ? "每移除一条入边，它的起点出度就减 1。"
-        : "每移除一条出边，它的终点入度就减 1。";
-    } else {
-      frames = trace(mode, $("start").value, $("all").checked);
-      layout = treeLayout(frames.at(-1));
-      $("tree").setAttribute("viewBox", `0 0 420 ${layout.height}`);
-    }
-    $("graph-title").textContent = topo ? dag ? "示例有向无环图" : "课件原图（有环）" : "原始有向图";
-    $("graph-count").textContent = `${vertices.length} 个顶点 · ${graphEdges.length} 条边`;
-    $("tree-panel").hidden = topo;
-    $("degree-panel").hidden = !topo;
-    $("dequeue-view").hidden = !fromSink;
-    $("search-settings").hidden = topo;
-    $("topo-settings").hidden = !topo;
-    $("search-edge-legend").hidden = topo;
-    $("topo-edge-legend").hidden = !topo;
-    $("edge-guide").hidden = topo;
-    $("bfs-forward-count").hidden = mode !== "bfs";
-    $("done-label").textContent = topo ? "已输出" : "已处理";
-    const [title, copy] = descriptions[topo ? topoMethod : mode];
-    $("note-title").textContent = title;
-    $("note-copy").textContent = copy;
-    if (!topo) {
-      $("forward-example").textContent = mode === "bfs"
-        ? "简单图的 BFS 有 0 条前向边。若存在直达更深后代的边，该顶点的 BFS 层数至多比边的起点深一层。"
-        : "DFS 先沿 a → b → c 发现 c，所以 a → c 是前向边。";
-      $("cross-example").textContent = mode === "bfs"
-        ? "BFS 先通过 a → c 发现 c，所以 b → c 连接的是 a 下的两个分支。"
-        : "DFS 中，g 在 f 的分支，c 在 b 的分支，所以 g → c 是跨边。";
-    }
-    for (const button of modeButtons) button.setAttribute("aria-pressed", button.dataset.mode === mode);
-    for (const button of methodButtons) button.setAttribute("aria-pressed", button.dataset.topoMethod === topoMethod);
-    seek(0);
-  }
-
-  for (const vertex of vertices) $("start").append(element("option", vertex));
-  $("start").value = "a";
-  addMarkers($("graph"));
-  addMarkers($("tree"));
-  for (const button of modeButtons) {
-    button.addEventListener("click", () => {
-      if (mode === button.dataset.mode) return;
-      mode = button.dataset.mode;
-      resetModel();
-    });
-  }
-  for (const button of methodButtons) {
-    button.addEventListener("click", () => {
-      if (topoMethod === button.dataset.topoMethod) return;
-      topoMethod = button.dataset.topoMethod;
-      resetModel();
-    });
-  }
-  $("start").addEventListener("change", resetModel);
-  $("all").addEventListener("change", resetModel);
-  $("topo-graph").addEventListener("change", resetModel);
-  $("back").addEventListener("click", () => seek(step - 1));
-  $("next").addEventListener("click", () => seek(step + 1));
-  $("reset").addEventListener("click", () => seek(0));
-  $("progress").addEventListener("input", event => seek(Number(event.target.value)));
-  $("play").addEventListener("click", () => {
-    if (timer !== null) {
-      stop();
-    } else {
-      if (step === frames.length - 1) step = 0;
-      timer = setInterval(() => {
-        step++;
-        if (step === frames.length - 1) stop();
-        render();
-      }, 730);
-    }
-    render();
-  });
-  resetModel();
-})();
-
-</script>
-<script>/* apple-theme-sync */
-
-(function () {
-  const root = document.documentElement;
-  const btn = document.getElementById("appleThemeToggle");
-  function apply(t) {
-    if (t === "dark") {
-      root.setAttribute("data-theme", "dark");
-      if (btn) btn.textContent = "◐ 浅色外观";
-    } else {
-      root.removeAttribute("data-theme");
-      if (btn) btn.textContent = "◐ 深色外观";
-    }
-    try { localStorage.setItem("dsa-viz-theme", t); } catch (_) {}
-  }
-  const saved = (() => { try { return localStorage.getItem("dsa-viz-theme"); } catch (_) { return null; } })();
-  apply(saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-  if (btn) btn.addEventListener("click", () => apply(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
-})();
-
-</script>
+      populateStarts();
+      rebuild();
+    })();
+  </script>
 </body>
 </html>

@@ -3,819 +3,377 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="逐步观察哈夫曼算法如何统计频次、合并结点并生成二进制编码。">
-  <title>哈夫曼编码实验室</title>
-  <style>
-:root {
-  color-scheme: light;
-  --paper: #f5f4ef;
-  --surface: #fffefa;
-  --ink: #1e263c;
-  --muted: #535c6d;
-  --line: #deded9;
-  --indigo: #2c365d;
-  --indigo-light: #e9ecf8;
-  --accent: #a23d26;
-  --accent-light: #ffdfcf;
-  --teal: #176354;
-  --teal-light: #e4f1e9;
-  --mono: "Cascadia Mono", Consolas, "Noto Sans Mono", monospace;
-  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; }
-h1, h2, h3, p { margin: 0; }
-button, input { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: default; }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-code, .eyebrow, .stage-number, .step-label, #progress-text { font-family: var(--mono); }
-.wrap { width: min(1160px, calc(100% - 56px)); margin-inline: auto; }
-.site-header { border-bottom: 1px solid var(--line); }
-.header-inner { display: flex; align-items: center; justify-content: space-between; min-height: 61px; gap: 1rem; }
-.brand { display: flex; align-items: center; gap: .7rem; font-weight: 760; color: var(--indigo); }
-.topic { font-size: .8rem; color: var(--muted); }
-.topic span { margin-inline: .25rem; color: var(--accent); }
-.intro { display: grid; grid-template-columns: 1.23fr 1fr; gap: 24px; align-items: end; padding: 30px 0 26px; }
-.eyebrow { font-size: .72rem; font-weight: 700; color: var(--accent); letter-spacing: .16em; display: flex; align-items: center; gap: .6rem; }
-.eyebrow span { width: 23px; height: 2px; background: #ba6750; }
-h1 { font-size: clamp(2.7rem, 6.1vw, 5rem); line-height: 1.12; margin: .35rem 0 .55rem; letter-spacing: -.065em; font-weight: 820; }
-h1 span { color: var(--indigo); }
-.intro-text > p:last-child { color: var(--muted); font-size: .92rem; line-height: 1.72; max-width: 30rem; }
-.input-card { border: 1px solid var(--line); border-radius: 13px; padding: 15px 16px; background: var(--surface); }
-.input-card label { display: block; font-size: .85rem; font-weight: 760; margin-bottom: .55rem; }
-.input-row { display: flex; gap: .5rem; }
-.input-row input { flex: 1; min-width: 0; width: 100%; padding: .55rem .65rem; border: 1px solid #b9bed0; border-radius: 7px; font-family: var(--mono); background: #f8f8fc; color: var(--indigo); }
-.input-card p { margin-top: .55rem; font-size: .75rem; line-height: 1.55; color: var(--muted); }
-.input-card #input-error { color: var(--accent); font-weight: 700; }
-.primary { border: 1px solid var(--indigo); border-radius: 7px; padding: .52rem .75rem; background: var(--indigo); color: #fff; font-weight: 700; white-space: nowrap; }
-.primary:not(:disabled):hover { background: #1d274b; }
-.primary span { margin-left: .18rem; }
-.lab, .result { border: 1px solid #d6d6d1; background: var(--surface); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 28px #25283c09; }
-.stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #efeff2; border-bottom: 1px solid var(--line); }
-.stages button { border: 0; border-right: 1px solid var(--line); border-bottom: 3px solid transparent; background: transparent; color: var(--ink); display: flex; text-align: left; align-items: center; padding: 11px 17px 9px; gap: .65rem; min-height: 62px; }
-.stages button:last-child { border-right: 0; }
-.stages button:not(:disabled):hover { background: #e4e7f1; }
-.stages button:disabled { color: var(--muted); }
-.stages button[aria-current="step"] { border-bottom-color: var(--indigo); background: var(--indigo-light); }
-.stages button:focus-visible { outline-offset: -4px; }
-.stage-number { border: 1px solid #bfc3d3; border-radius: 5px; padding: 4px 6px; font-size: .76rem; color: var(--indigo); }
-[aria-current="step"] .stage-number { background: var(--indigo); border-color: var(--indigo); color: #fff; }
-.stages strong, .stages small { display: block; }
-.stages strong { font-size: .94rem; }
-.stages small { margin-top: .28rem; font-size: .73rem; color: var(--muted); }
-.workspace { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
-.tree-panel, .inspector { padding: 16px 19px; min-width: 0; }
-.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: .7rem; flex-wrap: wrap; }
-h2 { font-size: 1.02rem; font-weight: 760; }
-.pill { padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .74rem; }
-.forest-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .7rem; margin-top: 12px; }
-.forest-heading h3 { font-size: .81rem; }
-.forest-heading > span { font-size: .73rem; color: var(--muted); }
-.forest { display: flex; flex-wrap: wrap; gap: .4rem; margin: 7px 0 11px; padding: 0; list-style: none; }
-.forest li { display: flex; align-items: center; gap: .45rem; max-width: 100%; border: 1px solid #ccd1e1; border-radius: 6px; padding: 4px 6px 4px 8px; color: var(--indigo); background: var(--indigo-light); font-size: .75rem; }
-.forest li span { overflow-wrap: anywhere; min-width: 0; }
-.forest li.next-pair { border-color: #ba745c; background: var(--accent-light); color: #78371f; }
-.forest li.latest { box-shadow: inset 0 -2px #6674a4; }
-.forest li b { font: 700 .75rem var(--mono); border-radius: 4px; padding: .15rem .3rem; background: var(--surface); }
-.chart { display: flex; align-items: center; border: 1px solid #dcdfed; border-radius: 10px; background-color: #f5f6fb; background-image: radial-gradient(#c9cfe2 1px, transparent 1px); background-size: 16px 16px; overflow: auto; }
-#tree { display: block; width: 100%; height: clamp(245px, 27vw, 350px); }
-.edge { stroke: #919cb9; stroke-width: 2; }
-.edge.active { stroke: var(--accent); stroke-width: 3.5; }
-.edge-bit { font: 700 15px var(--mono); text-anchor: middle; dominant-baseline: central; fill: var(--indigo); paint-order: stroke; stroke: #f5f6fb; stroke-width: 5; stroke-linejoin: round; }
-.edge-bit.active { fill: var(--accent); }
-.tree-node circle { fill: var(--indigo-light); stroke: #7683ab; stroke-width: 2; }
-.tree-node.leaf circle { fill: var(--teal-light); stroke: #498b78; }
-.tree-node.active circle { fill: var(--accent-light); stroke: var(--accent); stroke-width: 2.5; }
-.tree-node text { text-anchor: middle; dominant-baseline: central; font: 700 17px var(--mono); fill: var(--ink); }
-.tree-node .node-weight { font-size: 12px; }
-.chart-caption { display: flex; gap: .5rem .8rem; flex-wrap: wrap; align-items: center; margin-top: 9px; font-size: .74rem; color: var(--muted); }
-.key { display: inline-flex; align-items: center; gap: .32rem; white-space: nowrap; }
-.swatch { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #7683ab; background: var(--indigo-light); }
-.swatch.leaf { background: var(--teal-light); border-color: #498b78; }
-#tree-caption { margin-left: auto; line-height: 1.55; }
-.inspector { background: #f7f7fb; border-left: 1px solid var(--line); }
-.step-info { min-height: 107px; padding: 12px; border-radius: 8px; border: 1px solid #e4cbbe; background: #fff4ec; }
-.step-label { font-size: .7rem; color: var(--accent); font-weight: 700; }
-.step-info h2 { margin: 4px 0 5px; }
-.step-info p:last-child { font-size: .81rem; line-height: 1.65; overflow-wrap: anywhere; }
-.table-wrap { margin-top: 13px; max-height: 254px; overflow: auto; }
-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .82rem; }
-caption { text-align: left; font-weight: 760; margin-bottom: .35rem; }
-th { color: var(--muted); font-size: .73rem; }
-th, td { padding: 5px 7px; border-bottom: 1px solid var(--line); }
-td:first-child { font: 700 .88rem var(--mono); }
-td:nth-child(2) { font-family: var(--mono); }
-td button { font: 700 .8rem var(--mono); color: var(--indigo); background: var(--indigo-light); border: 1px solid #bfc8df; border-radius: 4px; padding: 3px 6px; }
-td button[aria-pressed="true"] { background: var(--accent-light); color: #81351f; border-color: var(--accent); }
-.table-hint { font-size: .74rem; line-height: 1.55; margin-top: .65rem; color: var(--muted); }
-.controls { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .65rem 1.25rem; border-top: 1px solid var(--line); background: #f5f5f9; padding: 11px 19px; }
-.progress { display: flex; align-items: center; gap: .65rem; flex: 1 1 180px; color: var(--muted); font-size: .76rem; }
-.progress label, #progress-text { white-space: nowrap; }
-.progress input { min-width: 50px; flex: 1; accent-color: var(--indigo); cursor: pointer; }
-.actions { display: flex; flex-wrap: wrap; gap: .45rem; }
-.actions button { padding: 6px 9px; min-height: 35px; font-size: .8rem; }
-.actions button:not(.primary) { color: var(--ink); background: var(--surface); border: 1px solid #c9ccda; border-radius: 6px; }
-.actions button:not(.primary):not(:disabled):hover { background: var(--indigo-light); }
-.actions button:disabled { color: #5f677b; background: #e9eaf0; border-color: #d8dbe5; }
-.result { padding: 15px 19px; margin: 16px 0 28px; }
-.result .pill { color: var(--teal); background: var(--teal-light); border-color: #b9d5ca; }
-#result-intro { color: var(--muted); font-size: .81rem; line-height: 1.6; margin-top: .55rem; }
-.encoded-symbols { display: flex; flex-wrap: wrap; gap: .4rem; list-style: none; margin: 0; padding: 0; }
-.encoded-symbols:not(:empty) { margin-top: .65rem; }
-.encoded-symbols button { min-width: 35px; display: grid; gap: 2px; justify-items: center; background: #f5f6fc; border: 1px solid #cbd2e7; border-radius: 5px; color: var(--indigo); padding: 4px 6px; }
-.encoded-symbols button span { font-size: .8rem; font-weight: 700; }
-.encoded-symbols button code { font-size: .73rem; }
-.encoded-symbols button[aria-pressed="true"] { color: #81351f; background: var(--accent-light); border-color: #ba745c; }
-.bitstream { margin-top: .65rem; overflow-wrap: anywhere; font: 700 .81rem/1.6 var(--mono); color: var(--indigo); }
-
-@media (max-width: 760px) {
-  .wrap { width: calc(100% - 28px); }
-  .intro { grid-template-columns: 1fr; gap: .9rem; padding: 20px 0 17px; }
-  .workspace { grid-template-columns: 1fr; }
-  .inspector { border-left: 0; border-top: 1px solid var(--line); }
-  .tree-panel, .inspector, .controls, .result { padding-inline: 13px; }
-  .stages button { padding-inline: 8px; gap: .4rem; }
-  #tree-caption { margin-left: 0; }
-}
-@media (max-width: 425px) {
-  .stage-number { display: none; }
-  .stages button { justify-content: center; text-align: center; }
-  .stages strong { font-size: .83rem; }
-  .stages small { font-size: .67rem; }
-  .input-row .primary { font-size: .78rem; padding-inline: .5rem; }
-}
-
-
-/* === Apple HIG Unified Design System Override === */
-:root {
-  color-scheme: light !important;
-  --paper: #f5f5f7 !important;
-  --white: #ffffff !important;
-  --surface: #ffffff !important;
-  --ink: #1d1d1f !important;
-  --muted: #6e6e73 !important;
-  --line: rgba(0, 0, 0, 0.08) !important;
-  --green: #0071e3 !important;
-  --indigo: #0071e3 !important;
-  --navy: #0071e3 !important;
-  --blue: #0071e3 !important;
-  --teal: #248a3d !important;
-  --pale-green: rgba(0, 113, 227, 0.10) !important;
-  --indigo-light: rgba(0, 113, 227, 0.10) !important;
-  --pale: rgba(0, 113, 227, 0.10) !important;
-  --blue-light: rgba(0, 113, 227, 0.10) !important;
-  --blue-pale: rgba(0, 113, 227, 0.10) !important;
-  --mint: rgba(52, 199, 89, 0.14) !important;
-  --teal-light: rgba(52, 199, 89, 0.14) !important;
-  --amber: #c93400 !important;
-  --accent: #0071e3 !important;
-  --orange: #c93400 !important;
-  --pale-amber: rgba(255, 149, 0, 0.15) !important;
-  --amber-pale: rgba(255, 149, 0, 0.15) !important;
-  --accent-light: rgba(0, 113, 227, 0.12) !important;
-  --warm: rgba(255, 149, 0, 0.15) !important;
-  --orange-light: rgba(255, 149, 0, 0.15) !important;
-  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
-  --apple-nav: rgba(251, 251, 253, 0.78);
-  --apple-pill: rgba(118, 118, 128, 0.12);
-  --apple-shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.04);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
-}
-
-[data-theme="dark"] {
-  color-scheme: dark !important;
-  --paper: #000000 !important;
-  --white: #1c1c1e !important;
-  --surface: #1c1c1e !important;
-  --ink: #f5f5f7 !important;
-  --muted: #a1a1a6 !important;
-  --line: rgba(255, 255, 255, 0.12) !important;
-  --green: #2997ff !important;
-  --indigo: #2997ff !important;
-  --navy: #2997ff !important;
-  --blue: #2997ff !important;
-  --teal: #30d158 !important;
-  --pale-green: rgba(41, 151, 255, 0.16) !important;
-  --indigo-light: rgba(41, 151, 255, 0.16) !important;
-  --pale: rgba(41, 151, 255, 0.16) !important;
-  --blue-light: rgba(41, 151, 255, 0.16) !important;
-  --blue-pale: rgba(41, 151, 255, 0.16) !important;
-  --mint: rgba(48, 209, 88, 0.18) !important;
-  --teal-light: rgba(48, 209, 88, 0.18) !important;
-  --amber: #ff9f0a !important;
-  --accent: #2997ff !important;
-  --orange: #ff9f0a !important;
-  --pale-amber: rgba(255, 159, 10, 0.18) !important;
-  --amber-pale: rgba(255, 159, 10, 0.18) !important;
-  --accent-light: rgba(41, 151, 255, 0.18) !important;
-  --warm: rgba(255, 159, 10, 0.18) !important;
-  --orange-light: rgba(255, 159, 10, 0.18) !important;
-  --apple-nav: rgba(28, 28, 30, 0.78);
-  --apple-pill: rgba(118, 118, 128, 0.24);
-  --apple-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
-}
-
-body {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Hide legacy header since we replace with Apple frosted navbar */
-header.masthead, header.site-header {
-  display: none !important;
-}
-
-.apple-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 9999;
-  height: 52px;
-  background: var(--apple-nav);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--line);
-}
-
-.apple-topbar-inner {
-  max-width: 1180px;
-  height: 100%;
-  margin: 0 auto;
-  padding: 0 20px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.apple-back {
-  color: var(--accent);
-  font-weight: 500;
-  font-size: 0.9rem;
-  text-decoration: none;
-  padding: 6px 4px;
-  transition: opacity 0.15s ease;
-}
-.apple-back:hover { opacity: 0.72; }
-
-.apple-top-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.apple-theme-btn {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  border-radius: 980px;
-  padding: 5px 13px;
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-/* Editorial intro */
-.intro h1 {
-  letter-spacing: -0.03em !important;
-  font-weight: 700 !important;
-}
-.intro .eyebrow {
-  color: var(--accent) !important;
-  font-weight: 600 !important;
-}
-
-/* Elevated Apple Cards */
-.panel, .input-card, .diagram, .lesson, .code-section, .card, .toolbar, .settings, .transport {
-  border-radius: 20px !important;
-  border-color: var(--line) !important;
-  box-shadow: var(--apple-shadow) !important;
-}
-
-.panel, .input-card, .diagram, .lesson, .code-section {
-  background: var(--surface) !important;
-}
-
-/* Segmented controls & mode tabs */
-.modes, .stages {
-  background: var(--apple-pill) !important;
-  padding: 4px !important;
-  border-radius: 16px !important;
-  border: none !important;
-  gap: 4px !important;
-}
-
-.modes button, .stages button {
-  border-radius: 12px !important;
-  border: none !important;
-  background: transparent !important;
-  color: var(--muted) !important;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important;
-}
-
-.modes button[aria-pressed="true"],
-.modes button.active,
-.stages button[aria-pressed="true"],
-.stages button.active {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--line) !important;
-}
-
-.modes button[aria-pressed="true"] strong,
-.stages button[aria-pressed="true"] strong {
-  color: var(--accent) !important;
-}
-
-/* Buttons & Inputs */
-.actions button, .transport button, button.primary, .input-row button {
-  border-radius: 980px !important;
-  font-weight: 600 !important;
-}
-
-button.primary {
-  background: var(--accent) !important;
-  border-color: var(--accent) !important;
-  color: #ffffff !important;
-}
-
-select, input[type="text"], input[type="search"], textarea {
-  border-radius: 12px !important;
-  border-color: var(--line) !important;
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-}
-
-input[type="range"] {
-  accent-color: var(--accent) !important;
-}
-
-pre, code {
-  font-family: var(--mono) !important;
-}
-
-pre {
-  border-radius: 14px !important;
-  border-color: var(--line) !important;
-}
-
-/* Keep canvas / SVG stages crisp & legible in dark mode */
-[data-theme="dark"] canvas,
-[data-theme="dark"] .tree-canvas,
-[data-theme="dark"] .canvas,
-[data-theme="dark"] .drawing,
-[data-theme="dark"] .chart {
-  background: #f5f5f7 !important;
-  border-radius: 14px !important;
-}
-
-@media (max-width: 640px) {
-  .apple-top-title { display: none; }
-}
-
-</style>
-  
-  
+  <title>哈夫曼编码实验室 · 算法可视化库</title>
+  <link rel="stylesheet" href="../assets/apple-lab.css">
 </head>
 <body>
-
-<header class="apple-topbar">
-  <div class="apple-topbar-inner">
-    <a class="apple-back" href="../index.html">‹ 知识库</a>
-    <span class="apple-top-title">哈夫曼编码实验室</span>
-    <button id="appleThemeToggle" class="apple-theme-btn" type="button">◐ 深色外观</button>
-  </div>
-</header>
-  <header class="site-header">
-    <div class="wrap header-inner">
-      <div class="brand">
-        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-          <rect width="34" height="34" rx="9" fill="currentColor"/>
-          <path d="M17 9v7m-8 9v-9h16v9" fill="none" stroke="#fff" stroke-width="1.5"/>
-          <g fill="#ffab82"><circle cx="17" cy="9" r="2.5"/><circle cx="9" cy="25" r="2.5"/><circle cx="25" cy="25" r="2.5"/></g>
-        </svg>
-        <span>算法实验室</span>
-      </div>
-      <span class="topic">数据结构 <span>/</span> 编码</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back-link" href="../index.html">‹ 知识库</a>
+      <span class="top-title">哈夫曼编码实验室</span>
+      <button id="themeToggle" class="theme-btn" type="button">◐ 深色外观</button>
     </div>
   </header>
-  <main class="wrap">
-    <section class="intro" aria-labelledby="title">
-      <div class="intro-text">
-        <p class="eyebrow"><span></span> HUFFMAN CODING</p>
-        <h1 id="title">哈夫曼<span>编码</span></h1>
-        <p>先合并权重最小的两棵树，再沿根到叶子的路径读出二进制码。跟着每一步，看看高频字符如何获得更短的编码。</p>
-      </div>
-      <form id="text-form" class="input-card">
-        <label for="source">要编码的原文</label>
-        <div class="input-row">
-          <input id="source" name="source" type="text" value="BANANABANDANA" aria-describedby="input-hint input-error" spellcheck="false" autocomplete="off">
-          <button class="primary" type="submit">生成步骤 <span aria-hidden="true">↗</span></button>
-        </div>
-        <p id="input-hint">可替换为自己的文字，最多 64 个字符、12 种不同字符。</p>
-        <p id="input-error" role="alert" hidden></p>
-      </form>
+
+  <main class="container">
+    <section class="lab-hero">
+      <span class="eyebrow">第 07 周 · 树与二叉树 · 贪心算法</span>
+      <h1>哈夫曼编码实验室</h1>
+      <p>输入任意文本，观察字符频次统计、每次挑选最小权值两棵子树合并构造最优二叉树（最小 WPL），并生成无歧义二进制前缀编码。</p>
     </section>
 
-    <section class="lab" aria-label="哈夫曼编码演示">
-      <nav class="stages" aria-label="演示阶段">
-        <button type="button" data-stage="count"><span class="stage-number">01</span><span><strong>统计频次</strong><small>字符 → 权重</small></span></button>
-        <button type="button" data-stage="merge"><span class="stage-number">02</span><span><strong>合并建树</strong><small>每次取权重最小的两棵</small></span></button>
-        <button type="button" data-stage="code"><span class="stage-number">03</span><span><strong>读取编码</strong><small>左边 0，右边 1</small></span></button>
-      </nav>
+    <section class="control-dock">
+      <label>输入文本
+        <input id="textInput" type="text" value="ABRACADABRA" maxlength="36" style="width:200px">
+      </label>
+      <button class="btn primary compact" id="btnBuild" type="button">生成哈夫曼树</button>
+      <label>快速示例
+        <select id="presetSelect">
+          <option value="ABRACADABRA">ABRACADABRA</option>
+          <option value="HUFFMAN TREE">HUFFMAN TREE</option>
+          <option value="DATA STRUCTURE">DATA STRUCTURE</option>
+          <option value="AAAAAABBBBCCCDDE">高频偏斜示例</option>
+        </select>
+      </label>
+      <label>播放速度
+        <select id="speedSelect">
+          <option value="1400">0.5x 慢速</option>
+          <option value="900" selected>1x 标准</option>
+          <option value="420">2x 快速</option>
+        </select>
+      </label>
+    </section>
 
-      <div class="workspace">
-        <section class="tree-panel" aria-labelledby="tree-heading">
-          <div class="panel-heading"><h2 id="tree-heading">建树过程</h2><span id="merge-count" class="pill"></span></div>
-          <div class="forest-heading"><h3>当前森林</h3><span>按权重从小到大排列</span></div>
-          <ol id="forest" class="forest" aria-label="按权重排列的候选树"></ol>
-          <div class="chart">
-            <svg id="tree" role="img" aria-labelledby="tree-description">
-              <title id="tree-description">哈夫曼树</title>
-              <g id="drawing"></g>
-            </svg>
-          </div>
-          <div class="chart-caption">
-            <span class="key"><span class="swatch leaf"></span>字符</span>
-            <span class="key"><span class="swatch parent"></span>合并结点</span>
-            <span id="tree-caption"></span>
-          </div>
-        </section>
+    <section class="studio">
+      <div class="card">
+        <div class="card-head">
+          <h2>哈夫曼树自底向上构造</h2>
+          <span class="sub-label" id="forestMeta"></span>
+        </div>
 
-        <aside class="inspector" aria-label="当前步骤与编码表">
-          <div class="step-info" aria-live="polite" aria-atomic="true">
-            <p id="step-label" class="step-label"></p>
-            <h2 id="step-title"></h2>
-            <p id="step-copy"></p>
+        <div class="stage-frame">
+          <svg id="huffSvg" viewBox="0 0 720 360" role="img" aria-label="哈夫曼树构造画布"></svg>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--orange)"></span>本步选中的最小两棵树</span>
+          <span class="legend-item"><span class="dot" style="background:var(--green)"></span>本步新合并的父节点</span>
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>叶子字符节点</span>
+          <span class="legend-item"><span class="line-swatch" style="background:var(--edge-muted)"></span>左分支 0 / 右分支 1</span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>带权路径长度 WPL</span><strong id="mWpl">—</strong></div>
+          <div class="metric"><span>定长编码位数</span><strong id="mFixed">—</strong></div>
+          <div class="metric"><span>压缩节省率</span><strong id="mSave">—</strong></div>
+        </div>
+
+        <div class="narration" aria-live="polite">
+          <span class="phase-badge" id="stepPhase">频次统计</span>
+          <h3 id="stepTitle">准备构造</h3>
+          <p id="stepCopy"></p>
+          <div class="formula-pill" id="stepFormula" hidden></div>
+        </div>
+
+        <div class="transport">
+          <div class="timeline">
+            <span>进度</span>
+            <input id="progressSlider" type="range" min="0" max="0" value="0">
+            <span id="stepCounter">1 / 1</span>
           </div>
-          <div class="table-wrap">
-            <table>
-              <caption>字符编码表</caption>
-              <thead><tr><th scope="col">字符</th><th scope="col">次数</th><th scope="col">编码</th></tr></thead>
-              <tbody id="code-table"></tbody>
-            </table>
+          <div class="btn-group">
+            <button class="btn" id="btnReset" type="button">↺ 重置</button>
+            <button class="btn" id="btnPrev" type="button">‹ 上一步</button>
+            <button class="btn" id="btnNext" type="button">下一步 ›</button>
+            <button class="btn primary" id="btnPlay" type="button">▶ 自动播放</button>
           </div>
-          <p id="table-hint" class="table-hint"></p>
-        </aside>
+        </div>
       </div>
 
-      <div class="controls">
-        <div class="progress">
-          <label for="progress">演示进度</label>
-          <input id="progress" type="range" min="0" value="0" max="1">
-          <span id="progress-text"></span>
+      <div class="card">
+        <div class="card-head">
+          <h2>字符频次与前缀编码表</h2>
+          <span class="sub-label" id="queueMeta"></span>
         </div>
-        <div class="actions">
-          <button id="reset" type="button">↺ 重置</button>
-          <button id="previous" type="button">‹ 上一步</button>
-          <button id="next" type="button" class="primary">下一步 ›</button>
+
+        <div class="table-shell" id="codeTableWrap"></div>
+
+        <p class="section-label">当前最小堆（森林根节点权值）</p>
+        <div class="chip-strip" id="heapStrip"></div>
+
+        <p class="section-label">同步伪代码</p>
+        <div class="code-window" id="codeBox"></div>
+      </div>
+    </section>
+
+    <section class="card summary-card">
+      <h2>哈夫曼编码核心原理</h2>
+      <div class="insight-grid">
+        <div class="insight">
+          <strong>前缀编码（Prefix-Free Code）</strong>
+          所有字符均位于哈夫曼树的<strong>叶子节点</strong>上，任意字符的编码都不是另一个字符编码的前缀，因此解码时无需分隔符即可唯一还原。
+        </div>
+        <div class="insight">
+          <strong>贪心选择与复杂度</strong>
+          每步从最小堆中弹出权值最小的两棵树合并为新树并重新入堆，共合并 <code>n - 1</code> 次；借助二叉堆，总时间复杂度为 <code>O(n log n)</code>。
         </div>
       </div>
     </section>
 
-    <section class="result" aria-labelledby="result-title">
-      <div class="panel-heading">
-        <h2 id="result-title">原文如何变成比特流</h2>
-        <p id="result-summary" class="pill" hidden></p>
-      </div>
-      <p id="result-intro"></p>
-      <ol id="encoded-symbols" class="encoded-symbols" aria-label="逐字符编码"></ol>
-      <p id="bitstream" class="bitstream" hidden></p>
-    </section>
-    <noscript><p>请启用 JavaScript 以运行交互演示。</p></noscript>
+    <footer>第07周 · 哈夫曼编码实验室 · 支持自定义文本即时推演 · 键盘快捷键：← / → / Space</footer>
   </main>
-<script>/* huffman.js */
-"use strict";
 
-globalThis.HuffmanLab = (() => {
-  function build(text) {
-    const characters = Array.from(text);
-    if (!characters.length) throw new RangeError("请输入要编码的文字。");
-    if (characters.length > 64) throw new RangeError("原文最多可以有 64 个字符。");
+  <script src="../assets/apple-lab.js"></script>
+  <script>
+    (function () {
+      AppleLab.initTheme();
 
-    const counts = new Map();
-    for (const character of characters) {
-      counts.set(character, (counts.get(character) ?? 0) + 1);
-    }
-    if (counts.size > 12) throw new RangeError("原文最多可以包含 12 种不同字符。");
+      const CODE = [
+        "1. 统计各字符频次，为每个字符创建单节点树并放入最小堆 H",
+        "2. while H.size() > 1:",
+        "3.     T1 ← H.popMin()   // 取出权值最小树",
+        "4.     T2 ← H.popMin()   // 取出权值次小树",
+        "5.     T  ← Merge(T1, T2, weight = T1.w + T2.w)",
+        "6.     H.push(T)         // 新树插回最小堆",
+        "7. 从唯一根节点出发：左分支记 0、右分支记 1，得到叶子编码"
+      ];
 
-    let id = 0;
-    const byWeight = (a, b) => a.weight - b.weight || a.id - b.id;
-    const forest = [...counts].map(([symbol, weight]) => ({
-      id: id++, symbol, symbols: [symbol], weight,
-    })).sort(byWeight);
-    const initial = [...forest];
-    const merges = [];
-    while (forest.length > 1) {
-      const [left, right] = forest.splice(0, 2);
-      const parent = {
-        id: id++,
-        weight: left.weight + right.weight,
-        symbols: [...left.symbols, ...right.symbols],
-        left,
-        right,
-      };
-      forest.push(parent);
-      forest.sort(byWeight);
-      merges.push({ left, right, parent, forest: [...forest] });
-    }
-
-    const root = forest[0];
-    const codes = new Map();
-    function readCodes(node, path) {
-      if (node.symbol !== undefined) {
-        codes.set(node.symbol, path || "0");
-        return;
+      function cloneNode(n) {
+        if (!n) return null;
+        return { id: n.id, char: n.char, weight: n.weight, left: cloneNode(n.left), right: cloneNode(n.right) };
       }
-      readCodes(node.left, path + "0");
-      readCodes(node.right, path + "1");
-    }
-    readCodes(root, "");
-    const bitstream = characters.map(character => codes.get(character)).join("");
-    return { characters, initial, merges, root, codes, bitstream };
-  }
-  return { build };
-})();
 
-</script>
-<script>/* app.js */
-"use strict";
-
-(() => {
-  const { build } = globalThis.HuffmanLab;
-  const $ = id => document.getElementById(id);
-  const stageButtons = [...document.querySelectorAll("[data-stage]")];
-  const source = $("source");
-  let model = build(source.defaultValue);
-  let step = 0;
-  let selected = model.characters[0];
-  let pathButtons = [];
-
-  function label(symbol) {
-    if (symbol === " ") return "␣";
-    if (symbol === "\t") return "⇥";
-    return symbol;
-  }
-
-  function nodeLabel(node) {
-    return node.symbols.map(label).join("·");
-  }
-
-  function element(tag, className, content) {
-    const item = document.createElement(tag);
-    if (className) item.className = className;
-    if (content !== undefined) item.textContent = content;
-    return item;
-  }
-
-  function svg(tag, attributes, content) {
-    const item = document.createElementNS("http://www.w3.org/2000/svg", tag);
-    for (const [key, value] of Object.entries(attributes)) item.setAttribute(key, value);
-    if (content !== undefined) item.textContent = content;
-    return item;
-  }
-
-  function drawTrees(roots, highlight) {
-    const leafCount = roots.reduce((count, node) => count + node.symbols.length, 0);
-    const width = Math.max(380, 78 * leafCount);
-    const gap = width / leafCount;
-    let leafIndex = 0;
-    let maxDepth = 0;
-    const nodes = [];
-    const edges = [];
-
-    function position(node, depth) {
-      const y = 42 + depth * 67;
-      maxDepth = Math.max(maxDepth, depth);
-      const active = highlight !== null && node.symbols.includes(highlight);
-      if (node.symbol !== undefined) {
-        const point = { node, x: gap * (leafIndex++ + .5), y, active };
-        nodes.push(point);
-        return point;
+      function computeCodes(root) {
+        const map = {};
+        if (!root) return map;
+        if (!root.left && !root.right) {
+          map[root.char] = "0";
+          return map;
+        }
+        (function walk(node, path) {
+          if (!node) return;
+          if (!node.left && !node.right) { map[node.char] = path; return; }
+          walk(node.left, path + "0");
+          walk(node.right, path + "1");
+        })(root, "");
+        return map;
       }
-      const left = position(node.left, depth + 1);
-      const right = position(node.right, depth + 1);
-      const point = { node, x: (left.x + right.x) / 2, y, active };
-      nodes.push(point);
-      edges.push({ from: point, to: left, bit: "0" }, { from: point, to: right, bit: "1" });
-      return point;
-    }
-    for (const root of roots) position(root, 0);
 
-    const height = maxDepth === 0 ? 84 : 84 + maxDepth * 67;
-    const tree = $("tree");
-    tree.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    tree.style.minWidth = leafCount > 6 ? `${leafCount * 48}px` : "";
-    const drawing = $("drawing");
-    const lines = edges.map(({ from, to }) => svg("line", {
-      class: to.active ? "edge active" : "edge",
-      x1: from.x, y1: from.y, x2: to.x, y2: to.y,
-    }));
-    const bits = edges.map(({ from, to, bit }) => svg("text", {
-      class: to.active ? "edge-bit active" : "edge-bit",
-      x: (from.x + to.x) / 2, y: (from.y + to.y) / 2,
-    }, bit));
-    const circles = nodes.map(({ node, x, y, active }) => {
-      const leaf = node.symbol !== undefined;
-      const group = svg("g", {
-        class: ["tree-node", leaf && "leaf", active && "active"].filter(Boolean).join(" "),
-        transform: `translate(${x} ${y})`,
+      function traceHuffman(rawText) {
+        const text = (rawText || "ABRACADABRA").trim() || "ABRACADABRA";
+        const freq = new Map();
+        for (const ch of text) freq.set(ch, (freq.get(ch) || 0) + 1);
+        const entries = [...freq.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+
+        let nextId = 1;
+        let forest = entries.map(([ch, w]) => ({ id: nextId++, char: ch, weight: w, left: null, right: null }));
+        const frames = [];
+
+        function sortForest(arr) {
+          return arr.sort((a, b) => a.weight - b.weight || a.id - b.id);
+        }
+
+        function snap(phase, title, copy, opts = {}) {
+          frames.push({
+            phase, title, copy,
+            formula: opts.formula || "",
+            codeLine: opts.codeLine ?? 0,
+            highlightIds: opts.highlightIds || [],
+            mergedId: opts.mergedId || null,
+            forest: forest.map(cloneNode),
+            codes: opts.codes || null,
+            entries,
+            totalChars: text.length
+          });
+        }
+
+        sortForest(forest);
+        snap("频次统计", `统计完成：共 ${entries.length} 种字符（总长 ${text.length}）`,
+          "为每种字符创建一棵仅含根节点的树，并按权值升序放入最小堆。", { codeLine: 0 });
+
+        let step = 0;
+        while (forest.length > 1) {
+          sortForest(forest);
+          const a = forest[0], b = forest[1];
+          step++;
+          const labelA = a.char ? `'${a.char === " " ? "␣" : a.char}'(${a.weight})` : `内部(${a.weight})`;
+          const labelB = b.char ? `'${b.char === " " ? "␣" : b.char}'(${b.weight})` : `内部(${b.weight})`;
+
+          snap(`第 ${step} 轮选树`, `选出权值最小的两棵树：${labelA} 与 ${labelB}`,
+            "贪心策略：频次最低的两个节点应当位于最深层，给予最长编码。",
+            { highlightIds: [a.id, b.id], codeLine: 2 });
+
+          forest.splice(0, 2);
+          const parent = { id: nextId++, char: null, weight: a.weight + b.weight, left: a, right: b };
+          forest.push(parent);
+          sortForest(forest);
+
+          snap(`第 ${step} 轮合并`, `合并为新树，权值 ${parent.weight}`,
+            `左分支标记 0（${labelA}），右分支标记 1（${labelB}），新树重新放回最小堆。`,
+            { mergedId: parent.id, formula: `${a.weight} + ${b.weight} = ${parent.weight}`, codeLine: 4 });
+        }
+
+        const codes = computeCodes(forest[0]);
+        snap("编码完成", "哈夫曼树与前缀编码已生成",
+          "从根节点向下沿 0/1 路径即可读出每个字符的最优二进制前缀编码。",
+          { codes, codeLine: 6 });
+
+        return frames;
+      }
+
+      function countLeaves(n) {
+        if (!n) return 0;
+        if (!n.left && !n.right) return 1;
+        return countLeaves(n.left) + countLeaves(n.right);
+      }
+
+      function treeHeight(n) {
+        if (!n) return 0;
+        return 1 + Math.max(treeHeight(n.left), treeHeight(n.right));
+      }
+
+      function layoutForest(forest) {
+        const totalLeaves = forest.reduce((s, t) => s + countLeaves(t), 0);
+        const maxH = Math.max(1, ...forest.map(treeHeight));
+        const W = 720, H = 360, padX = 36, padY = 42;
+        const usableW = W - padX * 2;
+        const stepY = maxH > 1 ? Math.min(72, (H - padY * 2) / (maxH - 1)) : 0;
+
+        let leafCursor = 0;
+        const nodes = [];
+        const edges = [];
+
+        function place(node, depth) {
+          const y = padY + depth * stepY;
+          if (!node.left && !node.right) {
+            const x = totalLeaves === 1 ? W / 2 : padX + (leafCursor / (totalLeaves - 1)) * usableW;
+            leafCursor++;
+            nodes.push({ node, x, y });
+            return { x, y };
+          }
+          const L = place(node.left, depth + 1);
+          const R = place(node.right, depth + 1);
+          const x = (L.x + R.x) / 2;
+          nodes.push({ node, x, y });
+          edges.push({ x1: x, y1: y, x2: L.x, y2: L.y, bit: "0", parentId: node.id, childId: node.left.id });
+          edges.push({ x1: x, y1: y, x2: R.x, y2: R.y, bit: "1", parentId: node.id, childId: node.right.id });
+          return { x, y };
+        }
+
+        forest.forEach(t => place(t, 0));
+        return { nodes, edges };
+      }
+
+      const svg = document.getElementById("huffSvg");
+      const textInput = document.getElementById("textInput");
+      const presetSelect = document.getElementById("presetSelect");
+      const speedSelect = document.getElementById("speedSelect");
+
+      function renderFrame(frame) {
+        document.getElementById("forestMeta").textContent = `当前森林中 ${frame.forest.length} 棵树`;
+        document.getElementById("queueMeta").textContent = `${frame.entries.length} 种字符`;
+        document.getElementById("stepPhase").textContent = frame.phase;
+        document.getElementById("stepTitle").textContent = frame.title;
+        document.getElementById("stepCopy").textContent = frame.copy;
+
+        const fEl = document.getElementById("stepFormula");
+        if (frame.formula) { fEl.textContent = frame.formula; fEl.hidden = false; }
+        else { fEl.hidden = true; }
+
+        // Metrics
+        const fixedBitsPerChar = Math.max(1, Math.ceil(Math.log2(Math.max(2, frame.entries.length))));
+        const fixedTotal = fixedBitsPerChar * frame.totalChars;
+        document.getElementById("mFixed").textContent = `${fixedTotal} bit`;
+        if (frame.codes) {
+          const wpl = frame.entries.reduce((s, [ch, w]) => s + w * frame.codes[ch].length, 0);
+          const save = fixedTotal > 0 ? Math.max(0, Math.round((1 - wpl / fixedTotal) * 100)) : 0;
+          document.getElementById("mWpl").textContent = `${wpl} bit`;
+          document.getElementById("mSave").textContent = `${save}%`;
+        } else {
+          document.getElementById("mWpl").textContent = "计算中";
+          document.getElementById("mSave").textContent = "—";
+        }
+
+        // Draw SVG forest/tree
+        const { nodes, edges } = layoutForest(frame.forest);
+        const hlSet = new Set(frame.highlightIds);
+        let html = "";
+
+        edges.forEach(e => {
+          const isMerged = e.parentId === frame.mergedId;
+          const stroke = isMerged ? "var(--green)" : "var(--edge-muted)";
+          const sw = isMerged ? 3.2 : 2;
+          const mx = (e.x1 + e.x2) / 2;
+          const my = (e.y1 + e.y2) / 2;
+          html += `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>`;
+          html += `
+            <g transform="translate(${mx}, ${my})">
+              <circle r="9" fill="var(--surface)" stroke="${stroke}" stroke-width="1.2"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="700" fill="var(--text-2)">${e.bit}</text>
+            </g>
+          `;
+        });
+
+        nodes.forEach(({ node, x, y }) => {
+          const isLeaf = !node.left && !node.right;
+          const isHl = hlSet.has(node.id);
+          const isMerged = node.id === frame.mergedId;
+          const stroke = isHl ? "var(--orange)" : isMerged ? "var(--green)" : isLeaf ? "var(--accent)" : "var(--edge-muted)";
+          const fill = isHl ? "var(--orange-soft)" : isMerged ? "var(--green-soft)" : isLeaf ? "var(--accent-soft)" : "var(--surface)";
+          const r = isLeaf ? 19 : 17;
+          const chDisp = node.char === " " ? "␣" : node.char;
+
+          html += `
+            <g transform="translate(${x}, ${y})">
+              <circle r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isHl || isMerged ? 3.4 : 2.4}"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="12" font-weight="700" fill="var(--text)">${node.weight}</text>
+              ${isLeaf ? `<text y="30" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">${chDisp}</text>` : ""}
+            </g>
+          `;
+        });
+        svg.innerHTML = html;
+
+        // Frequency & code table
+        const rows = frame.entries.map(([ch, w]) => {
+          const disp = ch === " " ? "空格 (␣)" : ch;
+          const code = frame.codes ? `<code>${frame.codes[ch]}</code>` : `<span class="sub-label">待生成</span>`;
+          const bits = frame.codes ? w * frame.codes[ch].length : "—";
+          return `<tr><td><strong>${disp}</strong></td><td>${w}</td><td>${code}</td><td>${bits}</td></tr>`;
+        }).join("");
+        document.getElementById("codeTableWrap").innerHTML =
+          `<table><thead><tr><th>字符</th><th>频次</th><th>哈夫曼编码</th><th>总位数</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+        // Heap chips
+        document.getElementById("heapStrip").innerHTML = frame.forest.map(t => {
+          const label = t.char ? `${t.char === " " ? "␣" : t.char}:${t.weight}` : `树:${t.weight}`;
+          const cls = hlSet.has(t.id) ? "chip active" : t.id === frame.mergedId ? "chip done" : "chip";
+          return `<span class="${cls}">${label}</span>`;
+        }).join("");
+
+        AppleLab.renderCode(document.getElementById("codeBox"), CODE, frame.codeLine);
+      }
+
+      const player = AppleLab.createPlayer({
+        slider: document.getElementById("progressSlider"),
+        counter: document.getElementById("stepCounter"),
+        btnReset: document.getElementById("btnReset"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnNext: document.getElementById("btnNext"),
+        btnPlay: document.getElementById("btnPlay"),
+        speedSelect,
+        onRender: renderFrame
       });
-      group.append(svg("circle", { r: 23 }));
-      if (leaf) {
-        group.append(svg("text", { x: 0, y: -6 }, label(node.symbol)));
-        group.append(svg("text", { x: 0, y: 10, class: "node-weight" }, node.weight));
-      } else {
-        group.append(svg("text", { x: 0, y: 0 }, node.weight));
+
+      function rebuild() {
+        player.setFrames(traceHuffman(textInput.value));
       }
-      return group;
-    });
-    drawing.replaceChildren(...lines, ...bits, ...circles);
-  }
 
-  function highlightCode(symbol) {
-    selected = symbol;
-    drawTrees([model.root], symbol);
-    const code = model.codes.get(symbol);
-    $("tree-caption").textContent = model.merges.length
-      ? `到「${label(symbol)}」的路径 ${[...code].join(" → ")}`
-      : `单一字符「${label(symbol)}」用 0 编码`;
-    $("tree-description").textContent = `哈夫曼树中「${label(symbol)}」的编码为 ${code}。`;
-    for (const [button, value] of pathButtons) button.setAttribute("aria-pressed", value === symbol);
-  }
+      document.getElementById("btnBuild").addEventListener("click", rebuild);
+      textInput.addEventListener("keydown", (e) => { if (e.key === "Enter") rebuild(); });
+      presetSelect.addEventListener("change", () => { textInput.value = presetSelect.value; rebuild(); });
 
-  function codeButton(symbol, content) {
-    const button = element("button", null, content);
-    button.type = "button";
-    button.setAttribute("aria-label", `高亮「${label(symbol)}」的编码 ${model.codes.get(symbol)}`);
-    button.addEventListener("click", () => highlightCode(symbol));
-    pathButtons.push([button, symbol]);
-    return button;
-  }
-
-  function renderTable(done) {
-    const rows = model.initial.map(({ symbol, weight }) => {
-      const row = element("tr");
-      const codeCell = element("td");
-      if (done) codeCell.append(codeButton(symbol, model.codes.get(symbol)));
-      else codeCell.textContent = "—";
-      row.append(element("td", null, label(symbol)), element("td", null, weight), codeCell);
-      return row;
-    });
-    $("code-table").replaceChildren(...rows);
-    $("table-hint").textContent = done
-      ? "点击一个编码，在树上高亮对应路径。␣ 表示空格。"
-      : "每个字符先是一棵单结点树，出现次数就是它的权重。";
-  }
-
-  function renderResult(done) {
-    $("result-summary").hidden = !done;
-    $("bitstream").hidden = !done;
-    $("result-intro").textContent = done
-      ? "按原文顺序拼接每个字符的编码，得到下方的连续比特流。"
-      : "建树完成后，这里会显示每个字符如何换成二进制码。";
-    if (!done) {
-      $("encoded-symbols").replaceChildren();
-      return;
-    }
-    $("result-summary").textContent = `${model.characters.length} 个字符 · ${model.bitstream.length} 位`;
-    $("bitstream").textContent = model.bitstream;
-    const tiles = model.characters.map(symbol => {
-      const button = codeButton(symbol);
-      button.append(element("span", null, label(symbol)), element("code", null, model.codes.get(symbol)));
-      const item = element("li");
-      item.append(button);
-      return item;
-    });
-    $("encoded-symbols").replaceChildren(...tiles);
-  }
-
-  function render() {
-    const total = model.merges.length;
-    const end = total + 1;
-    const done = step === end;
-    const mergeIndex = Math.min(step, total);
-    const merge = model.merges[mergeIndex - 1];
-    const forest = merge?.forest ?? model.initial;
-    const stage = done ? "code" : step === 0 ? "count" : "merge";
-    pathButtons = [];
-
-    for (const button of stageButtons) {
-      if (button.dataset.stage === stage) button.setAttribute("aria-current", "step");
-      else button.removeAttribute("aria-current");
-      button.disabled = total === 0 && button.dataset.stage === "merge";
-    }
-    $("merge-count").textContent = `已合并 ${mergeIndex} / ${total} 次`;
-    $("forest").replaceChildren(...forest.map((node, index) => {
-      const item = element("li");
-      if (forest.length > 1 && index < 2) item.classList.add("next-pair");
-      if (node === merge?.parent) item.classList.add("latest");
-      item.append(element("span", null, nodeLabel(node)), element("b", null, node.weight));
-      return item;
-    }));
-
-    $("step-label").textContent = `STEP ${String(step + 1).padStart(2, "0")} / ${String(end + 1).padStart(2, "0")}`;
-    if (step === 0) {
-      $("step-title").textContent = "为每种字符建立一棵树";
-      $("step-copy").textContent = `原文有 ${model.characters.length} 个字符、${forest.length} 种不同字符。${total
-        ? "橙色标出了下一轮要合并的两棵树。"
-        : "森林已经只剩一棵树，可以直接读取编码。"}`;
-    } else if (!done) {
-      const { left, right, parent } = merge;
-      $("step-title").textContent = `第 ${mergeIndex} 次合并`;
-      $("step-copy").textContent = `取出「${nodeLabel(left)}」和「${nodeLabel(right)}」。新根的权重是 ${left.weight} + ${right.weight} = ${parent.weight}，再把新树放回森林。`;
-    } else {
-      $("step-title").textContent = "从根结点走到字符";
-      $("step-copy").textContent = total
-        ? "每向左走一次就写下 0，每向右走一次就写下 1。点选编码表里的任意一项，查看它在树上的路径。"
-        : "这里只有一种字符，根本身就是叶子。演示约定用 0 表示这个字符，每出现一次就写一个 0。";
-    }
-
-    renderTable(done);
-    renderResult(done);
-    if (done) {
-      highlightCode(selected);
-    } else {
-      drawTrees(merge ? [merge.parent] : forest, null);
-      const caption = merge ? "图中显示本轮合并得到的新树。" : "每个圆点代表一棵单结点树。";
-      $("tree-caption").textContent = caption;
-      $("tree-description").textContent = caption;
-    }
-    $("progress").max = end;
-    $("progress").value = step;
-    $("progress").setAttribute("aria-valuetext", `第 ${step + 1} 个画面，共 ${end + 1} 个`);
-    $("progress-text").textContent = `${step + 1} / ${end + 1}`;
-    $("reset").disabled = step === 0;
-    $("previous").disabled = step === 0;
-    $("next").disabled = done;
-  }
-
-  function seek(value) {
-    step = Math.max(0, Math.min(model.merges.length + 1, value));
-    render();
-  }
-
-  function setError(message) {
-    $("input-error").textContent = message;
-    $("input-error").hidden = !message;
-    source.setAttribute("aria-invalid", Boolean(message));
-  }
-
-  $("text-form").addEventListener("submit", event => {
-    event.preventDefault();
-    try {
-      model = build(source.value);
-    } catch (error) {
-      if (!(error instanceof RangeError)) throw error;
-      setError(error.message);
-      source.focus();
-      return;
-    }
-    setError("");
-    selected = model.characters[0];
-    seek(0);
-  });
-  source.addEventListener("input", () => setError(""));
-  for (const button of stageButtons) {
-    button.addEventListener("click", () => {
-      const indices = { count: 0, merge: 1, code: model.merges.length + 1 };
-      seek(indices[button.dataset.stage]);
-    });
-  }
-  $("progress").addEventListener("input", event => seek(Number(event.target.value)));
-  $("reset").addEventListener("click", () => seek(0));
-  $("previous").addEventListener("click", () => seek(step - 1));
-  $("next").addEventListener("click", () => seek(step + 1));
-  render();
-})();
-
-</script>
-<script>/* apple-theme-sync */
-
-(function () {
-  const root = document.documentElement;
-  const btn = document.getElementById("appleThemeToggle");
-  function apply(t) {
-    if (t === "dark") {
-      root.setAttribute("data-theme", "dark");
-      if (btn) btn.textContent = "◐ 浅色外观";
-    } else {
-      root.removeAttribute("data-theme");
-      if (btn) btn.textContent = "◐ 深色外观";
-    }
-    try { localStorage.setItem("dsa-viz-theme", t); } catch (_) {}
-  }
-  const saved = (() => { try { return localStorage.getItem("dsa-viz-theme"); } catch (_) { return null; } })();
-  apply(saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-  if (btn) btn.addEventListener("click", () => apply(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
-})();
-
-</script>
+      rebuild();
+    })();
+  </script>
 </body>
 </html>
