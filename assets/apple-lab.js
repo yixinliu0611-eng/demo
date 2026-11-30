@@ -95,7 +95,7 @@ window.AppleLab = (function () {
     ).join("");
   }
 
-  function edgePath(p1, p2, bend = 0, shrinkEnd = 0) {
+  function edgePath(p1, p2, bend = 0, shrinkEnd = 21, shrinkStart = 21) {
     const [x1, y1] = p1;
     const [x2, y2] = p2;
     const dx = x2 - x1;
@@ -103,11 +103,11 @@ window.AppleLab = (function () {
     const dist = Math.hypot(dx, dy) || 1;
     const ux = dx / dist;
     const uy = dy / dist;
-    const ex = x2 - ux * shrinkEnd;
-    const ey = y2 - uy * shrinkEnd;
-    const sx = x1 + ux * (shrinkEnd ? shrinkEnd * 0.85 : 0);
-    const sy = y1 + uy * (shrinkEnd ? shrinkEnd * 0.85 : 0);
     if (!bend) {
+      const sx = x1 + ux * shrinkStart;
+      const sy = y1 + uy * shrinkStart;
+      const ex = x2 - ux * shrinkEnd;
+      const ey = y2 - uy * shrinkEnd;
       return {
         d: `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`,
         lx: (x1 + x2) / 2,
@@ -116,6 +116,12 @@ window.AppleLab = (function () {
     }
     const mx = (x1 + x2) / 2 - uy * bend;
     const my = (y1 + y2) / 2 + ux * bend;
+    const d1 = Math.hypot(mx - x1, my - y1) || 1;
+    const d2 = Math.hypot(x2 - mx, y2 - my) || 1;
+    const sx = x1 + ((mx - x1) / d1) * shrinkStart;
+    const sy = y1 + ((my - y1) / d1) * shrinkStart;
+    const ex = x2 - ((x2 - mx) / d2) * shrinkEnd;
+    const ey = y2 - ((y2 - my) / d2) * shrinkEnd;
     const lx = 0.25 * x1 + 0.5 * mx + 0.25 * x2;
     const ly = 0.25 * y1 + 0.5 * my + 0.25 * y2;
     return {
