@@ -12,5 +12,65 @@ window.VIZ_CATALOG = [
     file: "./visualizations/mst-algorithms.html",
     source: "第09周-图-最小生成树.pdf",
     updatedAt: "2026-11-30"
+  },
+  {
+    id: "biconnected-components",
+    title: "双连通分量实验室",
+    week: "第08周",
+    category: "图论",
+    algorithms: ["V-BCC", "E-BCC", "Tarjan"],
+    tags: ["割点", "桥", "DFS 树", "无向图"],
+    summary: "交互演示无向图的点双连通分量（V-BCC）、边双连通分量（E-BCC）以及割点与桥的判定过程。",
+    file: "./visualizations/biconnected-components.html",
+    source: "第08周-图-双连通分量.pdf",
+    updatedAt: "2026-11-30"
+  },
+  {
+    id: "shortest-path",
+    title: "最短路径实验室",
+    week: "第08周",
+    category: "图论",
+    algorithms: ["PFS", "Dijkstra", "Floyd–Warshall"],
+    tags: ["松弛操作", "优先搜索", "动态规划", "带权图"],
+    summary: "单步对比优先级搜索（PFS）、Dijkstra 单源最短路径与 Floyd–Warshall 全源最短路径的距离表更新过程。",
+    file: "./visualizations/shortest-path.html",
+    source: "第08周-图-最短路径.pdf",
+    updatedAt: "2026-11-30"
+  },
+  {
+    id: "graph-search",
+    title: "图搜索实验室",
+    week: "第07周",
+    category: "图论",
+    algorithms: ["BFS", "DFS", "拓扑排序"],
+    tags: ["搜索树", "队列", "栈", "DAG"],
+    summary: "可视化展示广度优先搜索（BFS）、深度优先搜索（DFS）的遍历序列、搜索树形态及有向无环图拓扑排序。",
+    file: "./visualizations/graph-search.html",
+    source: "第07周-图.pdf",
+    updatedAt: "2026-11-30"
+  },
+  {
+    id: "huffman-coding",
+    title: "哈夫曼编码实验室",
+    week: "第07周",
+    category: "树与二叉树",
+    algorithms: ["Huffman"],
+    tags: ["最优二叉树", "前缀编码", "贪心算法", "带权路径长度"],
+    summary: "支持自定义输入文本，动态演示字符频次统计、哈夫曼树自底向上合并构造与二进制前缀编码生成。",
+    file: "./visualizations/huffman-coding.html",
+    source: "第07周-Huffman编码.pdf",
+    updatedAt: "2026-11-30"
+  },
+  {
+    id: "binary-tree-traversal",
+    title: "二叉树遍历实验室",
+    week: "第06周",
+    category: "树与二叉树",
+    algorithms: ["先序遍历", "中序遍历", "后序遍历"],
+    tags: ["递归", "二叉树", "伪代码对照"],
+    summary: "单步追踪二叉树的先序、中序、后序遍历访问顺序，并同步高亮对应伪代码执行位置。",
+    file: "./visualizations/binary-tree-traversal.html",
+    source: "第06周-二叉树.pdf",
+    updatedAt: "2026-11-30"
   }
 ];
