@@ -147,35 +147,232 @@ footer { padding: 11px 0 22px; color: var(--muted); font-size: .73rem; }
 }
 
 
-.hub-back-bar {
+/* === Apple HIG Unified Design System Override === */
+:root {
+  color-scheme: light !important;
+  --paper: #f5f5f7 !important;
+  --white: #ffffff !important;
+  --surface: #ffffff !important;
+  --ink: #1d1d1f !important;
+  --muted: #6e6e73 !important;
+  --line: rgba(0, 0, 0, 0.08) !important;
+  --green: #0071e3 !important;
+  --indigo: #0071e3 !important;
+  --navy: #0071e3 !important;
+  --blue: #0071e3 !important;
+  --teal: #248a3d !important;
+  --pale-green: rgba(0, 113, 227, 0.10) !important;
+  --indigo-light: rgba(0, 113, 227, 0.10) !important;
+  --pale: rgba(0, 113, 227, 0.10) !important;
+  --blue-light: rgba(0, 113, 227, 0.10) !important;
+  --blue-pale: rgba(0, 113, 227, 0.10) !important;
+  --mint: rgba(52, 199, 89, 0.14) !important;
+  --teal-light: rgba(52, 199, 89, 0.14) !important;
+  --amber: #c93400 !important;
+  --accent: #0071e3 !important;
+  --orange: #c93400 !important;
+  --pale-amber: rgba(255, 149, 0, 0.15) !important;
+  --amber-pale: rgba(255, 149, 0, 0.15) !important;
+  --accent-light: rgba(0, 113, 227, 0.12) !important;
+  --warm: rgba(255, 149, 0, 0.15) !important;
+  --orange-light: rgba(255, 149, 0, 0.15) !important;
+  --mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+  --apple-nav: rgba(251, 251, 253, 0.78);
+  --apple-pill: rgba(118, 118, 128, 0.12);
+  --apple-shadow: 0 2px 10px rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.04);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif !important;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark !important;
+  --paper: #000000 !important;
+  --white: #1c1c1e !important;
+  --surface: #1c1c1e !important;
+  --ink: #f5f5f7 !important;
+  --muted: #a1a1a6 !important;
+  --line: rgba(255, 255, 255, 0.12) !important;
+  --green: #2997ff !important;
+  --indigo: #2997ff !important;
+  --navy: #2997ff !important;
+  --blue: #2997ff !important;
+  --teal: #30d158 !important;
+  --pale-green: rgba(41, 151, 255, 0.16) !important;
+  --indigo-light: rgba(41, 151, 255, 0.16) !important;
+  --pale: rgba(41, 151, 255, 0.16) !important;
+  --blue-light: rgba(41, 151, 255, 0.16) !important;
+  --blue-pale: rgba(41, 151, 255, 0.16) !important;
+  --mint: rgba(48, 209, 88, 0.18) !important;
+  --teal-light: rgba(48, 209, 88, 0.18) !important;
+  --amber: #ff9f0a !important;
+  --accent: #2997ff !important;
+  --orange: #ff9f0a !important;
+  --pale-amber: rgba(255, 159, 10, 0.18) !important;
+  --amber-pale: rgba(255, 159, 10, 0.18) !important;
+  --accent-light: rgba(41, 151, 255, 0.18) !important;
+  --warm: rgba(255, 159, 10, 0.18) !important;
+  --orange-light: rgba(255, 159, 10, 0.18) !important;
+  --apple-nav: rgba(28, 28, 30, 0.78);
+  --apple-pill: rgba(118, 118, 128, 0.24);
+  --apple-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+}
+
+body {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hide legacy header since we replace with Apple frosted navbar */
+header.masthead, header.site-header {
+  display: none !important;
+}
+
+.apple-topbar {
   position: sticky;
   top: 0;
   z-index: 9999;
-  background: rgba(246, 247, 244, 0.94);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid #dce2d6;
-  padding: 8px 16px;
+  height: 52px;
+  background: var(--apple-nav);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line);
+}
+
+.apple-topbar-inner {
+  max-width: 1180px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  gap: 12px;
 }
-.hub-back-bar a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #1d6f52;
-  background: #e4f3ec;
-  font-weight: 600;
-  font-size: 0.86rem;
+
+.apple-back {
+  color: var(--accent);
+  font-weight: 500;
+  font-size: 0.9rem;
   text-decoration: none;
-  padding: 5px 11px;
-  border-radius: 8px;
+  padding: 6px 4px;
+  transition: opacity 0.15s ease;
 }
-.hub-back-bar span {
-  font-size: 0.82rem;
-  color: #54665c;
+.apple-back:hover { opacity: 0.72; }
+
+.apple-top-title {
+  font-size: 0.9rem;
   font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.apple-theme-btn {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 980px;
+  padding: 5px 13px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Editorial intro */
+.intro h1 {
+  letter-spacing: -0.03em !important;
+  font-weight: 700 !important;
+}
+.intro .eyebrow {
+  color: var(--accent) !important;
+  font-weight: 600 !important;
+}
+
+/* Elevated Apple Cards */
+.panel, .input-card, .diagram, .lesson, .code-section, .card, .toolbar, .settings, .transport {
+  border-radius: 20px !important;
+  border-color: var(--line) !important;
+  box-shadow: var(--apple-shadow) !important;
+}
+
+.panel, .input-card, .diagram, .lesson, .code-section {
+  background: var(--surface) !important;
+}
+
+/* Segmented controls & mode tabs */
+.modes, .stages {
+  background: var(--apple-pill) !important;
+  padding: 4px !important;
+  border-radius: 16px !important;
+  border: none !important;
+  gap: 4px !important;
+}
+
+.modes button, .stages button {
+  border-radius: 12px !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease !important;
+}
+
+.modes button[aria-pressed="true"],
+.modes button.active,
+.stages button[aria-pressed="true"],
+.stages button.active {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--line) !important;
+}
+
+.modes button[aria-pressed="true"] strong,
+.stages button[aria-pressed="true"] strong {
+  color: var(--accent) !important;
+}
+
+/* Buttons & Inputs */
+.actions button, .transport button, button.primary, .input-row button {
+  border-radius: 980px !important;
+  font-weight: 600 !important;
+}
+
+button.primary {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+select, input[type="text"], input[type="search"], textarea {
+  border-radius: 12px !important;
+  border-color: var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+}
+
+input[type="range"] {
+  accent-color: var(--accent) !important;
+}
+
+pre, code {
+  font-family: var(--mono) !important;
+}
+
+pre {
+  border-radius: 14px !important;
+  border-color: var(--line) !important;
+}
+
+/* Keep canvas / SVG stages crisp & legible in dark mode */
+[data-theme="dark"] canvas,
+[data-theme="dark"] .tree-canvas,
+[data-theme="dark"] .canvas,
+[data-theme="dark"] .drawing,
+[data-theme="dark"] .chart {
+  background: #f5f5f7 !important;
+  border-radius: 14px !important;
+}
+
+@media (max-width: 640px) {
+  .apple-top-title { display: none; }
 }
 
 </style>
@@ -183,7 +380,14 @@ footer { padding: 11px 0 22px; color: var(--muted); font-size: .73rem; }
   
 </head>
 <body>
-<div class="hub-back-bar"><a href="../index.html">← 返回知识库</a><span>最短路径实验室</span></div>
+
+<header class="apple-topbar">
+  <div class="apple-topbar-inner">
+    <a class="apple-back" href="../index.html">‹ 知识库</a>
+    <span class="apple-top-title">最短路径实验室</span>
+    <button id="appleThemeToggle" class="apple-theme-btn" type="button">◐ 深色外观</button>
+  </div>
+</header>
   <header class="masthead"><div class="wrap header-inner">
     <div class="brand">
       <svg width="33" height="33" viewBox="0 0 33 33" aria-hidden="true">
@@ -821,6 +1025,27 @@ globalThis.ShortestPathLab = (() => {
     render();
   });
   changeExample();
+})();
+
+</script>
+<script>/* apple-theme-sync */
+
+(function () {
+  const root = document.documentElement;
+  const btn = document.getElementById("appleThemeToggle");
+  function apply(t) {
+    if (t === "dark") {
+      root.setAttribute("data-theme", "dark");
+      if (btn) btn.textContent = "◐ 浅色外观";
+    } else {
+      root.removeAttribute("data-theme");
+      if (btn) btn.textContent = "◐ 深色外观";
+    }
+    try { localStorage.setItem("dsa-viz-theme", t); } catch (_) {}
+  }
+  const saved = (() => { try { return localStorage.getItem("dsa-viz-theme"); } catch (_) { return null; } })();
+  apply(saved || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  if (btn) btn.addEventListener("click", () => apply(root.getAttribute("data-theme") === "dark" ? "light" : "dark"));
 })();
 
 </script>
