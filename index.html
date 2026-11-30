@@ -4,48 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>数据结构与算法 · 可视化知识库</title>
-  <meta name="description" content="数据结构与算法课程交互式可视化讲解合集，支持手机与电脑端随时复习。">
+  <meta name="description" content="数据结构与算法课程交互式可视化讲解合集，Apple 极简设计风格，支持手机与电脑端随时复习。">
   <link rel="stylesheet" href="./assets/hub.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-badge">DS</span>
-        <span>数据结构与算法 · 可视化库</span>
-      </div>
-      <button id="themeToggle" class="theme-btn" type="button" aria-label="切换明暗主题">
-        <span id="themeIcon">🌙</span>
-        <span id="themeLabel">深色</span>
+      <a class="brand" href="./index.html">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="5" r="2.5"></circle>
+            <circle cx="6" cy="18" r="2.5"></circle>
+            <circle cx="18" cy="18" r="2.5"></circle>
+            <path d="M10.7 7.2L7.3 15.8M13.3 7.2l3.4 8.6"></path>
+          </svg>
+        </span>
+        <span>算法可视化库</span>
+      </a>
+      <button id="themeToggle" class="theme-btn" type="button" aria-label="切换深浅色外观">
+        <span id="themeIcon" aria-hidden="true">◐</span>
+        <span id="themeLabel">深色外观</span>
       </button>
     </div>
   </header>
 
   <main class="container">
     <section class="hero">
-      <div class="hero-kicker">交互式课程复习中心</div>
-      <h1>把抽象算法变成可单步推演的可视化页面</h1>
+      <div class="hero-eyebrow">Data Structures &amp; Algorithms</div>
+      <h1>数据结构与算法<br>交互式可视化</h1>
       <p>
-        所有课程可视化讲解统一归档在这里。支持手机与电脑端自适应浏览，按章节筛选或关键词搜索，随时点击进入单步动画演示与核心原理对照。
+        将课堂中的树、图与经典算法转化为可单步推演的交互演示。随时在电脑、平板或手机上直观复习每一步状态变化。
       </p>
-      <div class="stats" id="statsBar"></div>
+      <div class="stats-strip" id="statsBar" aria-label="知识库统计"></div>
     </section>
 
-    <section class="controls" aria-label="搜索与筛选">
+    <section class="controls" aria-label="筛选与搜索">
+      <div class="segmented" id="categoryFilters" role="tablist" aria-label="按分类筛选"></div>
       <div class="search-box">
-        <span class="search-icon" aria-hidden="true">🔍</span>
-        <input id="searchInput" type="search" placeholder="搜索知识点、算法名或标签（例如：Prim、并查集、第09周）..." autocomplete="off">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+        </span>
+        <input id="searchInput" type="search" placeholder="搜索算法、章节或关键词…" autocomplete="off">
       </div>
-      <div class="filters" id="categoryFilters" role="tablist" aria-label="按章节分类"></div>
     </section>
 
     <section class="grid" id="cardGrid" aria-live="polite"></section>
     <div class="empty-state" id="emptyState" hidden>
-      没有匹配的可视化专题，试试换一个关键词或切换分类。
+      没有找到匹配的可视化专题，试试换一个关键词或切换分类。
     </div>
 
     <footer>
-      数据结构与算法可视化知识库 · 静态零依赖，支持本地离线与云端部署同步查看
+      数据结构与算法 · 交互式可视化知识库 · 持续更新归档
     </footer>
   </main>
 
@@ -62,21 +74,18 @@
       let activeCategory = "全部";
       let query = "";
 
-      // Theme persistence
+      // Theme sync
       const root = document.documentElement;
       const themeBtn = document.getElementById("themeToggle");
-      const themeIcon = document.getElementById("themeIcon");
       const themeLabel = document.getElementById("themeLabel");
 
       function applyTheme(theme) {
         if (theme === "dark") {
           root.setAttribute("data-theme", "dark");
-          themeIcon.textContent = "☀️";
-          themeLabel.textContent = "浅色";
+          themeLabel.textContent = "浅色外观";
         } else {
           root.removeAttribute("data-theme");
-          themeIcon.textContent = "🌙";
-          themeLabel.textContent = "深色";
+          themeLabel.textContent = "深色外观";
         }
         try { localStorage.setItem("dsa-viz-theme", theme); } catch (_) {}
       }
@@ -87,20 +96,47 @@
       applyTheme(savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
 
       themeBtn.addEventListener("click", () => {
-        const isDark = root.getAttribute("data-theme") === "dark";
-        applyTheme(isDark ? "light" : "dark");
+        applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
       });
 
-      // Stats
+      // Minimalist vector glyphs per topic
+      const ICONS = {
+        "mst-algorithms": {
+          tone: "blue",
+          svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.4 8.1l4.2 7.8M17.6 8.1l-4.2 7.8" opacity=".35"/><path d="M7.5 6h9M6.4 8.1l4.2 7.8"/></svg>`
+        },
+        "biconnected-components": {
+          tone: "purple",
+          svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="4"/><circle cx="18" cy="12" r="4"/><path d="M10 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>`
+        },
+        "shortest-path": {
+          tone: "teal",
+          svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="18" r="2.5"/><circle cx="12" cy="7" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M6.4 15.8l4.2-6.6M13.6 9l4 4.2"/></svg>`
+        },
+        "graph-search": {
+          tone: "green",
+          svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="13" r="2.2"/><circle cx="18" cy="13" r="2.2"/><circle cx="12" cy="19.5" r="2.2"/><path d="M10.5 6.8L7.4 11M13.5 6.8L16.6 11M7.5 14.8l3 3M16.5 14.8l-3 3"/></svg>`
+        },
+        "huffman-coding": {
+          tone: "orange",
+          svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v4M12 8L7 13M12 8l5 5M7 13l-2.5 5M7 13l2.5 5"/><circle cx="12" cy="4" r="1.8"/><circle cx="17" cy="15" r="2"/><circle cx="4.5" cy="19" r="1.6"/><circle cx="9.5" cy="19" r="1.6"/></svg>`
+        },
+        "binary-tree-traversal": {
+          tone: "pink",
+          svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.4"/><circle cx="6" cy="14" r="2.4"/><circle cx="18" cy="14" r="2.4"/><path d="M10.4 7L7.5 11.8M13.6 7l2.9 4.8"/></svg>`
+        }
+      };
+
       const algoCount = items.reduce((sum, item) => sum + (item.algorithms ? item.algorithms.length : 1), 0);
       const categories = ["全部", ...new Set(items.map(i => i.category).filter(Boolean))];
       statsBar.innerHTML = `
-        <div class="stat-pill"><span>已收录专题</span><strong>${items.length}</strong></div>
-        <div class="stat-pill"><span>交互算法演示</span><strong>${algoCount}</strong></div>
-        <div class="stat-pill"><span>覆盖分类</span><strong>${Math.max(categories.length - 1, 0)}</strong></div>
+        <span class="stat-item"><strong>${items.length}</strong> 专题</span>
+        <span class="stat-divider" aria-hidden="true"></span>
+        <span class="stat-item"><strong>${algoCount}</strong> 算法演示</span>
+        <span class="stat-divider" aria-hidden="true"></span>
+        <span class="stat-item"><strong>${Math.max(categories.length - 1, 0)}</strong> 知识板块</span>
       `;
 
-      // Category chips
       function renderFilters() {
         filtersEl.innerHTML = "";
         categories.forEach(cat => {
@@ -124,13 +160,8 @@
           if (!matchCat) return false;
           if (!q) return true;
           const haystack = [
-            item.title,
-            item.week,
-            item.category,
-            item.summary,
-            item.source,
-            ...(item.algorithms || []),
-            ...(item.tags || [])
+            item.title, item.week, item.category, item.summary, item.source,
+            ...(item.algorithms || []), ...(item.tags || [])
           ].join(" ").toLowerCase();
           return haystack.includes(q);
         });
@@ -142,19 +173,20 @@
           const card = document.createElement("a");
           card.className = "card";
           card.href = item.file;
+          const icon = ICONS[item.id] || ICONS["mst-algorithms"];
           const algoBadges = (item.algorithms || []).map(a => `<span class="tag algo">${a}</span>`).join("");
-          const tagBadges = (item.tags || []).map(t => `<span class="tag">${t}</span>`).join("");
+          const tagBadges = (item.tags || []).slice(0, 2).map(t => `<span class="tag">${t}</span>`).join("");
           card.innerHTML = `
-            <div class="card-meta">
-              <span class="badge-week">${item.week || "专题"}</span>
-              <span class="badge-cat">${item.category || "未分类"}</span>
+            <div class="card-top">
+              <span class="card-icon ${icon.tone}" aria-hidden="true">${icon.svg}</span>
+              <span class="card-meta">${item.week || "专题"} · ${item.category || ""}</span>
             </div>
             <h2>${item.title}</h2>
             <p>${item.summary || ""}</p>
             <div class="tag-row">${algoBadges}${tagBadges}</div>
             <div class="card-footer">
               <span class="card-source" title="${item.source || ""}">${item.source || item.updatedAt || ""}</span>
-              <span class="open-link">进入演示 →</span>
+              <span class="open-link">进入演示 ›</span>
             </div>
           `;
           grid.appendChild(card);
