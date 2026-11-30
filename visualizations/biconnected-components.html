@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="逐步演示无向图的 V-BCC、E-BCC、割点和桥。">
+  <title>双连通分量实验室</title>
+  <style>
+:root {
+  color-scheme: light;
+  --paper: #f3f3ef;
+  --white: #fffefb;
+  --ink: #1b283b;
+  --muted: #506073;
+  --line: #d5dce4;
+  --blue: #234b83;
+  --blue-light: #e7edf8;
+  --orange: #974221;
+  --orange-light: #fff0e1;
+  --mono: "IBM Plex Mono", Consolas, monospace;
+  font-family: "Inter", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p, pre { margin: 0; }
+button, select, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:is(button, select, input, a):focus-visible { outline: 3px solid #a74724; outline-offset: 3px; }
+code, pre, .chips, .phase, #step-count { font-family: var(--mono); }
+.wrap { width: min(1140px, calc(100% - 52px)); margin-inline: auto; }
+.masthead { background: #e8edf3; border-bottom: 1px solid #cdd8e4; }
+.masthead-inner { min-height: 58px; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.brand { display: inline-flex; align-items: center; gap: .58rem; color: var(--blue); font-weight: 760; }
+.brand-mark { display: inline-block; width: 15px; height: 15px; border: 4px solid #2b5389; border-radius: 50%; }
+.subject, .muted { color: var(--muted); font-size: .78rem; }
+.intro { padding: 23px 0 18px; }
+h1 { font-size: clamp(2.45rem, 5.7vw, 4.2rem); font-weight: 810; line-height: 1.13; letter-spacing: -.055em; margin-bottom: .45rem; }
+h1 span { color: var(--blue); }
+.intro p { color: var(--muted); font-size: .92rem; line-height: 1.65; }
+.lab, .results, .lesson { background: var(--white); border: 1px solid var(--line); border-radius: 12px; }
+.lab { overflow: hidden; box-shadow: 0 10px 28px #1a31550d; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; background: #ebeff6; border-bottom: 1px solid var(--line); }
+.modes button { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .68rem; padding: 10px 15px 8px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--ink); text-align: left; }
+.modes button + button { border-left: 1px solid var(--line); }
+.modes button[aria-pressed="true"] { border-bottom-color: var(--blue); background: #dce8f6; }
+.modes button:hover { background: #dfe9f6; }
+.modes button:focus-visible { outline-offset: -4px; }
+.modes strong { font-family: var(--mono); font-size: .95rem; color: var(--blue); }
+.modes span { font-size: .81rem; }
+.settings { padding: 8px 15px; display: flex; flex-wrap: wrap; gap: .4rem 1rem; border-bottom: 1px solid var(--line); background: #f7f8f9; }
+.settings label { display: flex; align-items: center; gap: .38rem; color: var(--muted); font-size: .8rem; }
+.settings select { min-height: 30px; border: 1px solid #a9b9cc; border-radius: 5px; color: var(--ink); background: var(--white); padding: 3px 6px; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+.panel { min-width: 0; padding: 13px 15px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .42rem; }
+h2 { font-size: .98rem; font-weight: 760; }
+#graph { display: block; width: 100%; aspect-ratio: 1380 / 610; margin-top: .6rem; border-radius: 8px; background: #16263c radial-gradient(#35465d 1px, transparent 1px) 0 0 / 17px 17px; }
+.legend { display: flex; flex-wrap: wrap; gap: .38rem .8rem; margin: 7px 0 9px; padding: 0; list-style: none; font-size: .73rem; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: .34rem; }
+.legend-mark { display: inline-block; width: 14px; border-top: 2px solid #6685af; }
+.legend-mark.active { border-color: #ab522a; border-top-width: 3px; }
+.legend-mark.back { border-color: #6c6689; border-top-style: dashed; }
+.legend-mark.bridge { border-color: #9b6b21; border-top-style: dashed; }
+.legend-mark.cut { width: 11px; height: 11px; border: 2px solid #8655ac; border-radius: 50%; }
+.inspector { background: #f4f6f9; border-left: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; text-align: left; margin-top: .55rem; font-size: .8rem; }
+th, td { padding: 4px 7px; border-bottom: 1px solid var(--line); }
+thead { color: var(--muted); font-size: .73rem; }
+tbody th, tbody td:nth-child(-n + 3) { font-family: var(--mono); }
+tr.active { background: #ffead6; }
+tr.cut th { color: #6c438e; }
+.stack-area { margin-top: .7rem; }
+.stack-area h2 { font-size: .84rem; }
+.chips { list-style: none; padding: 0; margin: 4px 0 8px; min-height: 23px; display: flex; gap: .27rem; flex-wrap: wrap; align-items: center; }
+.chips li { background: var(--blue-light); border: 1px solid #c0cde2; border-radius: 4px; color: var(--blue); padding: 2px 5px; font-size: .73rem; font-weight: 650; }
+.chips li.empty { color: var(--muted); border: 0; background: transparent; font-family: "Inter", "Microsoft YaHei", sans-serif; font-weight: 400; }
+.step { padding: 9px 10px; min-height: 112px; border: 1px solid #e7cdb8; background: var(--orange-light); border-radius: 7px; }
+.phase { color: var(--orange); font-weight: 700; font-size: .73rem; }
+.step h2 { margin: .25rem 0 .28rem; }
+#step-copy { font-size: .82rem; line-height: 1.62; }
+#formula { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; line-height: 1.6; color: var(--orange); margin-top: .3rem; }
+.transport { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem 1rem; padding: 9px 15px; border-top: 1px solid var(--line); background: #f7f8f9; }
+.timeline { display: flex; align-items: center; gap: .55rem; flex: 1 1 190px; font-size: .76rem; color: var(--muted); white-space: nowrap; }
+.timeline input { flex: 1; min-width: 42px; accent-color: var(--blue); cursor: pointer; }
+#step-count { text-align: right; min-width: 52px; }
+.actions { display: flex; flex-wrap: wrap; gap: .38rem; }
+.actions button, .parts button { padding: 4px 8px; min-height: 34px; border-radius: 6px; border: 1px solid #bdc9dc; background: var(--white); color: var(--ink); font-size: .8rem; }
+.actions button:hover:not(:disabled), .parts button:hover { background: var(--blue-light); }
+.actions button:disabled { background: #edf0f3; color: #637184; }
+.actions .primary { min-width: 90px; background: var(--blue); color: #fff; border-color: var(--blue); }
+.actions .primary:hover:not(:disabled) { background: #173964; }
+.results, .lesson { padding: 12px 15px; margin-top: 13px; }
+#results-hint, .lesson p { color: var(--muted); font-size: .81rem; line-height: 1.65; margin-top: .4rem; }
+.parts { display: flex; flex-wrap: wrap; gap: .42rem; list-style: none; padding: 0; margin: .5rem 0 0; }
+.parts:empty { margin: 0; }
+.parts button { display: inline-flex; align-items: center; gap: .42rem; text-align: left; }
+.parts button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-light); }
+.part-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+.part-id { color: var(--blue); font: 700 .74rem var(--mono); }
+.lesson { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .7rem 1rem; }
+.lesson pre { overflow: auto; padding: 8px 10px; border-radius: 7px; background: #eaf0f7; border: 1px solid var(--line); font-size: .78rem; line-height: 1.6; }
+footer { padding: 12px 0 22px; color: var(--muted); font-size: .76rem; line-height: 1.6; }
+footer a { color: var(--blue); }
+@media (max-width: 720px) {
+  .wrap { width: calc(100% - 26px); }
+  .intro { padding: 17px 0 14px; }
+  .workspace, .lesson { grid-template-columns: 1fr; }
+  .inspector { border-left: 0; border-top: 1px solid var(--line); }
+  .panel, .settings, .transport, .results, .lesson { padding-inline: 11px; }
+  .modes button { padding-inline: 9px; }
+}
+
+
+.hub-back-bar {
+  position: sticky;
+  top: 0;
+  z-index: 9999;
+  background: rgba(246, 247, 244, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #dce2d6;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.hub-back-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #1d6f52;
+  background: #e4f3ec;
+  font-weight: 600;
+  font-size: 0.86rem;
+  text-decoration: none;
+  padding: 5px 11px;
+  border-radius: 8px;
+}
+.hub-back-bar span {
+  font-size: 0.82rem;
+  color: #54665c;
+  font-weight: 600;
+}
+
+</style>
+  
+  
+</head>
+<body>
+<div class="hub-back-bar"><a href="../index.html">← 返回知识库</a><span>双连通分量实验室</span></div>
+  <header class="masthead"><div class="wrap masthead-inner">
+    <span class="brand"><span class="brand-mark" aria-hidden="true"></span>图论实验室</span>
+    <span class="subject">数据结构 / 无向图</span>
+  </div></header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">双连通分量<span>实验室</span></h1>
+      <p>沿 DFS 逐步更新 <code>dfn</code> 和 <code>low</code>，找出哪些顶点或边一旦移除，就会让无向图分开。</p>
+    </section>
+    <section class="lab" aria-label="算法演示">
+      <nav class="modes" aria-label="选择算法">
+        <button type="button" data-mode="vertex" aria-pressed="true"><strong>V-BCC</strong><span>点双连通分量与割点</span></button>
+        <button type="button" data-mode="edge" aria-pressed="false"><strong>E-BCC</strong><span>边双连通分量与桥</span></button>
+      </nav>
+      <div class="settings">
+        <label for="example">示例图
+          <select id="example">
+            <option value="rings">三个三角形</option>
+            <option value="tail">三角形与尾边</option>
+            <option value="cycle">五边形单环</option>
+            <option value="tree">七节点分叉树</option>
+            <option value="shared">共用割点的双环</option>
+            <option value="disconnected">带孤立点的非连通图</option>
+          </select>
+        </label>
+        <label for="root">DFS 起点 <select id="root"></select></label>
+      </div>
+      <div class="workspace">
+        <section class="panel" aria-labelledby="graph-title">
+          <div class="panel-head"><h2 id="graph-title"></h2><span id="graph-size" class="muted"></span></div>
+          <canvas id="graph" width="1380" height="610" role="img" aria-label="无向图"></canvas>
+          <ul class="legend" aria-label="图例">
+            <li><span class="legend-mark active"></span>本步操作</li>
+            <li><span class="legend-mark tree"></span>树边</li>
+            <li><span class="legend-mark back"></span>返祖边</li>
+            <li id="cut-key"><span class="legend-mark cut"></span>割点</li>
+            <li id="bridge-key" hidden><span class="legend-mark bridge"></span>桥</li>
+          </ul>
+          <div class="step" aria-live="polite" aria-atomic="true">
+            <p id="phase" class="phase"></p>
+            <h2 id="step-title"></h2>
+            <p id="step-copy"></p>
+            <pre id="formula" hidden></pre>
+          </div>
+        </section>
+        <section class="panel inspector" aria-labelledby="low-title">
+          <div class="panel-head"><h2 id="low-title">发现时间与 low 值</h2></div>
+          <table aria-labelledby="low-title">
+            <thead><tr><th scope="col">顶点</th><th scope="col">dfn</th><th scope="col">low</th><th scope="col">状态</th></tr></thead>
+            <tbody id="low-table"></tbody>
+          </table>
+          <div class="stack-area">
+            <div class="panel-head"><h2>DFS 递归栈</h2><span class="muted">右端为栈顶</span></div>
+            <ol id="path" class="chips" aria-label="DFS 递归栈"></ol>
+            <div id="edge-stack-panel">
+              <div class="panel-head"><h2>边栈</h2><span class="muted">右端为栈顶</span></div>
+              <ol id="edge-stack" class="chips" aria-label="边栈"></ol>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="transport">
+        <div class="timeline"><label for="progress">演示进度</label><input id="progress" type="range" min="0" value="0" max="1"><span id="step-count"></span></div>
+        <div class="actions">
+          <button id="reset" type="button">↺ 重置</button>
+          <button id="back" type="button">‹ 上一步</button>
+          <button id="next" type="button">下一步 ›</button>
+          <button id="play" type="button" class="primary">▶ 自动播放</button>
+        </div>
+      </div>
+    </section>
+    <section class="results" aria-labelledby="results-title">
+      <div class="panel-head"><h2 id="results-title"></h2><p id="separators" class="muted"></p></div>
+      <p id="results-hint"></p>
+      <ul id="parts" class="parts"></ul>
+    </section>
+    <section class="lesson" aria-labelledby="lesson-title">
+      <div>
+        <h2 id="lesson-title"></h2>
+        <p><code>dfn[u]</code> 是第一次发现 <code>u</code> 的时间。<code>low[u]</code> 是从 <code>u</code> 的子树沿至多一条返祖边可到达的最早发现时间，也包含 <code>u</code> 自己。课件分别用 <code>dTime</code> 和 <code>hca</code> 表示它们。</p>
+        <p id="lesson-copy"></p>
+        <p>邻接表实现的时间复杂度为 <code>O(V + E)</code>。</p>
+      </div>
+      <pre aria-label="算法伪代码"><code id="pseudocode"></code></pre>
+    </section>
+    <footer>
+      参考 <a href="https://epubs.siam.org/doi/10.1137/0201010">Tarjan 的 DFS 与双连通分量论文</a>
+      · <a href="https://www2.eecs.berkeley.edu/Pubs/TechRpts/1974/29303.html">桥的线性时间算法</a>
+    </footer>
+    <noscript><p>请启用 JavaScript 以运行演示。</p></noscript>
+  </main>
+<script>/* bcc.js */
+"use strict";
+
+globalThis.BccLab = (() => {
+  function makeGraph(name, points, links) {
+    const vertices = Object.keys(points);
+    const adjacency = Object.fromEntries(vertices.map(v => [v, []]));
+    const edges = links.map(([u, v], id) => ({ u, v, id, label: `${u}–${v}` }));
+    for (const edge of edges) {
+      adjacency[edge.u].push({ to: edge.v, edge });
+      adjacency[edge.v].push({ to: edge.u, edge });
+    }
+    return { name, points, vertices, edges, adjacency };
+  }
+
+  const graphs = {
+    rings: makeGraph("三个三角形", {
+      A: [70, 72], B: [70, 232], C: [207, 152], D: [340, 65],
+      E: [340, 239], F: [493, 239], G: [621, 72], H: [621, 232],
+    }, [
+      ["A", "B"], ["B", "C"], ["C", "A"],
+      ["C", "D"], ["D", "E"], ["E", "C"],
+      ["E", "F"], ["F", "G"], ["G", "H"], ["H", "F"],
+    ]),
+    tail: makeGraph("三角形与尾边", {
+      A: [150, 75], B: [280, 206], C: [414, 75], D: [552, 237],
+    }, [["A", "B"], ["B", "C"], ["C", "A"], ["B", "D"]]),
+    cycle: makeGraph("五边形单环", {
+      A: [345, 48], B: [514, 122], C: [449, 249],
+      D: [241, 249], E: [176, 122],
+    }, [["A", "B"], ["B", "C"], ["C", "D"], ["D", "E"], ["E", "A"]]),
+    tree: makeGraph("七节点分叉树", {
+      A: [345, 53], B: [177, 143], C: [513, 143],
+      D: [93, 247], E: [261, 247], F: [429, 247], G: [597, 247],
+    }, [["A", "B"], ["A", "C"], ["B", "D"], ["B", "E"], ["C", "F"], ["C", "G"]]),
+    shared: makeGraph("共用割点的双环", {
+      A: [137, 79], B: [137, 226], C: [345, 152], D: [553, 79], E: [553, 226],
+    }, [["A", "B"], ["B", "C"], ["C", "A"], ["C", "D"], ["D", "E"], ["E", "C"]]),
+    disconnected: makeGraph("带孤立点的非连通图", {
+      A: [80, 72], B: [80, 232], C: [218, 152], D: [334, 87],
+      E: [454, 153], F: [578, 87], G: [578, 237],
+    }, [["A", "B"], ["B", "C"], ["C", "A"], ["D", "E"], ["E", "F"]]),
+  };
+
+  function trace(graph, mode, start) {
+    const vertexMode = mode === "vertex";
+    const dfn = {};
+    const low = {};
+    const path = [];
+    const edgeStack = [];
+    const treeEdges = new Set();
+    const backEdges = new Set();
+    const cuts = new Set();
+    const bridges = new Set();
+    const parts = [];
+    const frames = [];
+    let clock = 0;
+
+    function record(phase, title, copy, { current = null, edge = null, formula = "" } = {}) {
+      frames.push({
+        phase, title, copy, current, edge, formula,
+        dfn: { ...dfn }, low: { ...low }, path: [...path], edgeStack: [...edgeStack],
+        treeEdges: [...treeEdges], backEdges: [...backEdges], cuts: [...cuts].sort(),
+        bridges: [...bridges], parts: [...parts],
+      });
+    }
+
+    function extractBlock(stop) {
+      const edges = [];
+      const vertices = new Set();
+      let id;
+      do {
+        id = edgeStack.pop();
+        edges.push(id);
+        const { u, v } = graph.edges[id];
+        vertices.add(u);
+        vertices.add(v);
+      } while (id !== stop);
+      parts.push({ vertices: [...vertices].sort(), edges });
+    }
+
+    function dfs(u, parentEdge) {
+      dfn[u] = low[u] = ++clock;
+      path.push(u);
+      record("发现顶点", `进入 ${u}`, "把发现时间同时赋给 dfn 和 low。", {
+        current: u, formula: `dfn[${u}] = low[${u}] = ${clock}`,
+      });
+
+      let children = 0;
+      for (const { to: v, edge } of graph.adjacency[u]) {
+        if (edge.id === parentEdge) continue;
+        if (dfn[v] === undefined) {
+          children++;
+          treeEdges.add(edge.id);
+          if (vertexMode) edgeStack.push(edge.id);
+          record("树边", `沿 ${u} → ${v} 深入`, vertexMode
+            ? `${v} 尚未被发现。把 ${edge.label} 压入边栈，再递归访问 ${v}。`
+            : `${v} 尚未被发现。把 ${edge.label} 记为树边，再递归访问 ${v}。`, { current: u, edge: edge.id });
+          dfs(v, edge.id);
+
+          const old = low[u];
+          low[u] = Math.min(low[u], low[v]);
+          const update = `low[${u}] = min(${old}, ${low[v]}) = ${low[u]}`;
+          const comparison = `low[${v}] = ${low[v]}`;
+          const discovered = `dfn[${u}] = ${dfn[u]}`;
+          if (vertexMode && low[v] >= dfn[u]) {
+            extractBlock(edge.id);
+            const cut = parentEdge !== null || children > 1;
+            if (cut) cuts.add(u);
+            record("提取点双分量", `弹出直到 ${edge.label}`,
+              `从边栈弹出的边组成一块。${cut ? `${u} 是割点。` : `${u} 是 DFS 根，割点条件取决于它的子树数。`}`, {
+                current: u, edge: edge.id, formula: `${update}\n${comparison} ≥ ${discovered}`,
+              });
+          } else if (!vertexMode && low[v] > dfn[u]) {
+            bridges.add(edge.id);
+            record("标记桥", `${edge.label} 是桥`, `${v} 的子树只能沿这条树边接回 ${u} 所在的一侧。`, {
+              current: u, edge: edge.id, formula: `${update}\n${comparison} > ${discovered}`,
+            });
+          } else {
+            const operator = vertexMode ? "<" : "≤";
+            record("回溯", `从 ${v} 返回 ${u}`, vertexMode
+              ? `${v} 的子树能回到 ${u} 的真祖先，相关边继续留在栈里。`
+              : `${v} 的子树有路径回到 ${u} 或它的祖先，${edge.label} 可以绕过。`, {
+                current: u, edge: edge.id, formula: `${update}\n${comparison} ${operator} ${discovered}`,
+              });
+          }
+        } else if (dfn[v] < dfn[u]) {
+          const old = low[u];
+          backEdges.add(edge.id);
+          if (vertexMode) edgeStack.push(edge.id);
+          low[u] = Math.min(low[u], dfn[v]);
+          record("返祖边", `${u} 可以回到祖先 ${v}`,
+            `用祖先 ${v} 的发现时间更新 ${u} 的 low。${vertexMode ? `同时将 ${edge.label} 压入边栈。` : ""}`, {
+              current: u, edge: edge.id, formula: `low[${u}] = min(${old}, dfn[${v}]) = ${low[u]}`,
+            });
+        }
+      }
+
+      path.pop();
+      if (parentEdge === null && vertexMode) {
+        if (children === 0) parts.push({ vertices: [u], edges: [] });
+        record("检查 DFS 根", `${u} 有 ${children} 棵 DFS 子树`, children > 1
+          ? "删去根后，各棵 DFS 子树分开，因此根是割点。"
+          : children === 0 ? "根是孤立点，自成一块。"
+            : "根只有一棵 DFS 子树，删去根后该子树仍然连通。", { current: u });
+      }
+    }
+
+    record("初始化", `准备从 ${start} 做 DFS`, "发现顶点时写入 dfn，遇到返祖边和子树回溯时更新 low。", { current: start });
+    for (const u of [start, ...graph.vertices]) {
+      if (dfn[u] === undefined) dfs(u, null);
+    }
+
+    if (!vertexMode) {
+      record("删除桥", "沿剩余的边找连通分量", "把已标出的桥从图中删去，再用广度优先搜索收集每一组仍能互相到达的顶点。");
+      const seen = new Set();
+      for (const u of graph.vertices) {
+        if (seen.has(u)) continue;
+        const queue = [u];
+        const edges = new Set();
+        seen.add(u);
+        for (let i = 0; i < queue.length; i++) {
+          for (const { to: v, edge } of graph.adjacency[queue[i]]) {
+            if (bridges.has(edge.id)) continue;
+            edges.add(edge.id);
+            if (seen.has(v)) continue;
+            seen.add(v);
+            queue.push(v);
+          }
+        }
+        parts.push({ vertices: [...queue].sort(), edges: [...edges] });
+        record("提取边双分量", `从 ${u} 找到一组顶点`, `${queue.length} 个顶点构成第 ${parts.length} 个边双连通分量。`, { current: u });
+      }
+    }
+    record("完成", vertexMode ? "点双连通分量已提取" : "边双连通分量已提取",
+      vertexMode ? "点双分量可以共用割点。点击分量列表，在图中查看它包含的顶点和边。"
+        : "每个顶点恰好属于一个边双分量。点击分量列表，查看移除桥后留下的连通块。");
+    return frames;
+  }
+
+  return { graphs, makeGraph, trace };
+})();
+
+</script>
+<script>/* app.js */
+"use strict";
+
+(() => {
+  const { graphs, trace } = globalThis.BccLab;
+  const $ = id => document.getElementById(id);
+  const modeButtons = [...document.querySelectorAll("[data-mode]")];
+  const colors = ["#6fdac7", "#8bbdff", "#e9a2ce", "#f0d58a", "#bfaaff", "#f5a68c", "#a9d58a"];
+  const lessons = {
+    vertex: {
+      title: "V-BCC 用边栈提取点双分量",
+      copy: "从子结点 v 回到 u 时，若 low[v] ≥ dfn[u]，子树经返祖边能到达的最早发现时间至少是 dfn[u]，这时弹边栈提取一块。满足这个条件的非根 u 是割点，DFS 根要有至少两棵子树才是割点。割点可以同时出现在多个分量中。单条桥和孤立点也各自作为一块。",
+      code: [
+        "DFS(u, 父边)",
+        "  dfn[u] = low[u] = ++clock",
+        "  对每条邻边 e = (u, v)，跳过父边",
+        "    若 v 尚未访问",
+        "      e 入栈，递归 DFS(v, e)",
+        "      low[u] = min(low[u], low[v])",
+        "      若 low[v] ≥ dfn[u]",
+        "        弹栈直到 e，得到一个分量",
+        "        若 u 为非根，标记 u 为割点",
+        "    若 v 是祖先",
+        "      e 入栈",
+        "      low[u] = min(low[u], dfn[v])",
+        "  根有至少两棵 DFS 子树时标记为割点",
+      ].join("\n"),
+    },
+    edge: {
+      title: "E-BCC 标桥后求连通分量",
+      copy: "从子结点 v 回到 u 时，只有 low[v] > dfn[u] 才能判定树边 u–v 是桥。等号表示子树还有另一条路回到 u。标出所有桥后，沿剩下的边找连通分量，每个顶点归入其中一组。课件第 15 页列出的 ≥ 和弹边栈步骤对应点双分量。",
+      code: [
+        "DFS(u, 父边)",
+        "  dfn[u] = low[u] = ++clock",
+        "  对每条邻边 e = (u, v)，跳过父边",
+        "    若 v 尚未访问",
+        "      递归 DFS(v, e)",
+        "      low[u] = min(low[u], low[v])",
+        "      若 low[v] > dfn[u]，标记 e 为桥",
+        "    若 v 是祖先",
+        "      low[u] = min(low[u], dfn[v])",
+        "对全图完成 DFS 后，移除所有桥",
+        "沿剩余的边搜索，收集各连通分量",
+      ].join("\n"),
+    },
+  };
+
+  let mode = "vertex";
+  let graph;
+  let frames;
+  let step = 0;
+  let timer = null;
+  let selectedPart = null;
+  let partButtons = [];
+
+  function element(tag, content) {
+    const node = document.createElement(tag);
+    if (content !== undefined) node.textContent = content;
+    return node;
+  }
+
+  function draw(frame) {
+    const canvas = $("graph");
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, canvas.width / 2, canvas.height / 2);
+
+    const edgePart = new Map();
+    const vertexPart = new Map();
+    frame.parts.forEach((part, index) => {
+      for (const id of part.edges) edgePart.set(id, index);
+      for (const vertex of part.vertices) vertexPart.set(vertex, index);
+    });
+    const focus = frame.parts[selectedPart];
+    const separating = frame.phase === "删除桥" || frame.path.length === 0;
+    for (const edge of graph.edges) {
+      const active = !focus && frame.edge === edge.id;
+      const bridge = frame.bridges.includes(edge.id);
+      const back = frame.backEdges.includes(edge.id);
+      const tree = frame.treeEdges.includes(edge.id);
+      const partIndex = edgePart.get(edge.id);
+      let color = "#6a7e97";
+      if (tree) color = "#9abbeb";
+      if (back) color = "#b9a9d8";
+      if (partIndex !== undefined) color = colors[partIndex % colors.length];
+      if (bridge) color = "#f3bd68";
+      if (active) color = "#ffb282";
+      ctx.globalAlpha = focus && !focus.edges.includes(edge.id) ? .22 : bridge && separating ? .55 : 1;
+      ctx.lineWidth = active ? 6 : partIndex !== undefined || bridge ? 4 : 2.5;
+      ctx.strokeStyle = color;
+      ctx.setLineDash(bridge ? [11, 7] : back && partIndex === undefined ? [6, 5] : []);
+      ctx.beginPath();
+      ctx.moveTo(...graph.points[edge.u]);
+      ctx.lineTo(...graph.points[edge.v]);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([]);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "700 25px Consolas, monospace";
+    for (const v of graph.vertices) {
+      const [x, y] = graph.points[v];
+      const active = !focus && frame.current === v;
+      const cut = frame.cuts.includes(v);
+      const partIndex = vertexPart.get(v);
+      ctx.globalAlpha = focus && !focus.vertices.includes(v) ? .28 : 1;
+      ctx.fillStyle = active ? "#ffd4b3" : frame.dfn[v] === undefined ? "#26384f" : "#2b496d";
+      ctx.strokeStyle = active ? "#ffb282" : partIndex === undefined ? "#91a8c5" : colors[partIndex % colors.length];
+      ctx.lineWidth = active ? 4 : 2.7;
+      ctx.beginPath();
+      ctx.arc(x, y, 23, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+      if (cut) {
+        ctx.strokeStyle = "#d4acfa";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, 29, 0, 2 * Math.PI);
+        ctx.stroke();
+      }
+      ctx.fillStyle = active ? "#3d281d" : "#f6f9ff";
+      ctx.fillText(v, x, y + 1);
+    }
+    ctx.globalAlpha = 1;
+    const edgeLabels = graph.edges.map(edge => edge.label).join("、");
+    const selection = focus ? `。高亮分量包含 ${focus.vertices.join("、")}` : "";
+    canvas.setAttribute("aria-label", `${graph.name}，顶点 ${graph.vertices.join("、")}，边 ${edgeLabels}${selection}`);
+  }
+
+  function showChips(id, items) {
+    const nodes = items.length ? items.map(value => element("li", value)) : [
+      Object.assign(element("li", "空栈"), { className: "empty" }),
+    ];
+    $(id).replaceChildren(...nodes);
+  }
+
+  function renderTable(frame) {
+    const rows = graph.vertices.map(v => {
+      const row = element("tr");
+      const cut = frame.cuts.includes(v);
+      row.className = [frame.current === v ? "active" : "", cut ? "cut" : ""].filter(Boolean).join(" ");
+      const heading = element("th", v);
+      heading.scope = "row";
+      const status = cut ? "割点" : frame.path.includes(v) ? "递归中" : frame.dfn[v] === undefined ? "待发现" : "已返回";
+      row.append(heading, element("td", frame.dfn[v] ?? "—"), element("td", frame.low[v] ?? "—"), element("td", status));
+      return row;
+    });
+    $("low-table").replaceChildren(...rows);
+  }
+
+  function updateSelection(frame) {
+    partButtons.forEach((button, index) => button.setAttribute("aria-pressed", index === selectedPart));
+    draw(frame);
+  }
+
+  function renderParts(frame) {
+    if (selectedPart !== null && !frame.parts[selectedPart]) selectedPart = null;
+    const vertexMode = mode === "vertex";
+    const separators = vertexMode ? frame.cuts : frame.bridges.map(id => graph.edges[id].label);
+    $("results-title").textContent = vertexMode ? "点双连通分量" : "边双连通分量";
+    $("separators").textContent = separators.length
+      ? `${vertexMode ? "割点" : "桥"} ${separators.join("、")}`
+      : `当前标记 0 个${vertexMode ? "割点" : "桥"}`;
+    $("results-hint").textContent = frame.parts.length
+      ? `已提取 ${frame.parts.length} 个分量。点击一组，在图中高亮它的顶点和边。`
+      : vertexMode ? "回溯时满足条件的一段边会从边栈弹出。" : "完成找桥后，开始提取剩余图的连通分量。";
+    partButtons = [];
+    $("parts").replaceChildren(...frame.parts.map((part, index) => {
+      const item = element("li");
+      const button = element("button");
+      button.type = "button";
+      const dot = element("span");
+      dot.className = "part-dot";
+      dot.style.background = colors[index % colors.length];
+      dot.setAttribute("aria-hidden", "true");
+      const label = element("span", `分量 ${index + 1}`);
+      label.className = "part-id";
+      button.append(dot, label, element("span", `{${part.vertices.join("、")}}`));
+      button.addEventListener("click", () => {
+        selectedPart = selectedPart === index ? null : index;
+        updateSelection(frames[step]);
+      });
+      partButtons.push(button);
+      item.append(button);
+      return item;
+    }));
+  }
+
+  function render() {
+    const frame = frames[step];
+    const end = frames.length - 1;
+    renderTable(frame);
+    renderParts(frame);
+    updateSelection(frame);
+    showChips("path", frame.path);
+    if (mode === "vertex") showChips("edge-stack", frame.edgeStack.map(id => graph.edges[id].label));
+    $("phase").textContent = frame.phase;
+    $("step-title").textContent = frame.title;
+    $("step-copy").textContent = frame.copy;
+    $("formula").hidden = !frame.formula;
+    $("formula").textContent = frame.formula;
+    $("progress").max = end;
+    $("progress").value = step;
+    $("progress").setAttribute("aria-valuetext", `第 ${step} 步，共 ${end} 步`);
+    $("step-count").textContent = `${step} / ${end}`;
+    $("back").disabled = step === 0;
+    $("reset").disabled = step === 0 && timer === null;
+    $("next").disabled = step === end;
+    $("play").textContent = timer !== null ? "Ⅱ 暂停" : step === end ? "↺ 重播" : "▶ 自动播放";
+  }
+
+  function stop() {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+  }
+
+  function seek(value) {
+    stop();
+    step = Math.max(0, Math.min(value, frames.length - 1));
+    render();
+  }
+
+  function resetModel() {
+    frames = trace(graph, mode, $("root").value);
+    selectedPart = null;
+    $("graph-title").textContent = graph.name;
+    $("graph-size").textContent = `${graph.vertices.length} 个顶点 · ${graph.edges.length} 条边`;
+    $("edge-stack-panel").hidden = mode !== "vertex";
+    $("cut-key").hidden = mode !== "vertex";
+    $("bridge-key").hidden = mode !== "edge";
+    $("lesson-title").textContent = lessons[mode].title;
+    $("lesson-copy").textContent = lessons[mode].copy;
+    $("pseudocode").textContent = lessons[mode].code;
+    for (const button of modeButtons) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    seek(0);
+  }
+
+  function changeGraph() {
+    graph = graphs[$("example").value];
+    $("root").replaceChildren(...graph.vertices.map(v => element("option", v)));
+    $("root").value = graph.vertices[0];
+    resetModel();
+  }
+
+  for (const button of modeButtons) button.addEventListener("click", () => {
+    if (mode === button.dataset.mode) return;
+    mode = button.dataset.mode;
+    resetModel();
+  });
+  $("example").addEventListener("change", changeGraph);
+  $("root").addEventListener("change", resetModel);
+  $("progress").addEventListener("input", event => seek(Number(event.target.value)));
+  $("reset").addEventListener("click", () => seek(0));
+  $("back").addEventListener("click", () => seek(step - 1));
+  $("next").addEventListener("click", () => seek(step + 1));
+  $("play").addEventListener("click", () => {
+    if (timer !== null) {
+      stop();
+    } else {
+      if (step === frames.length - 1) step = 0;
+      timer = setInterval(() => {
+        step++;
+        if (step === frames.length - 1) stop();
+        render();
+      }, 930);
+    }
+    render();
+  });
+  changeGraph();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用同一棵二叉树逐步学习先序、中序、后序遍历，观察显式栈如何变化。">
+  <title>二叉树遍历实验室</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%2324523c'/%3E%3Cpath d='M20 10v10m-9 9v-9h18v9' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='20' cy='10' r='3'/%3E%3Ccircle cx='11' cy='29' r='3'/%3E%3Ccircle cx='29' cy='29' r='3'/%3E%3C/g%3E%3C/svg%3E">
+  <style>
+:root {
+  color-scheme: light;
+  --paper: #f3f4ee;
+  --white: #fdfdf8;
+  --ink: #172b22;
+  --muted: #536557;
+  --green: #24523c;
+  --line: #d7ded2;
+  --pale-green: #dceade;
+  --amber: #a64a20;
+  --pale-amber: #ffe6cb;
+  --blue: #4a647b;
+  --pale-blue: #e4edf3;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid #975026; outline-offset: 3px; }
+p, h1, h2 { margin: 0; }
+.wrap { width: min(1144px, calc(100% - 64px)); margin-inline: auto; }
+.masthead { border-bottom: 1px solid var(--line); }
+.masthead-inner { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: flex; align-items: center; gap: .7rem; font-size: .91rem; font-weight: 750; color: var(--green); }
+.masthead-topic { color: var(--muted); font-size: .83rem; }
+.masthead-topic span, .eyebrow, .mode-index, .output-heading span, #step-count { font-family: var(--mono); }
+.intro { padding: 35px 0 26px; }
+.eyebrow { display: flex; align-items: center; gap: .65rem; color: var(--green); font-size: .72rem; font-weight: 700; letter-spacing: .12em; }
+.eyebrow span { width: 19px; height: 1px; background: #8fa48d; }
+h1 { font-size: clamp(2.5rem, 5vw, 4.5rem); line-height: 1.15; font-weight: 820; letter-spacing: -.055em; margin: .35rem 0 .55rem; }
+h1 span { color: var(--green); }
+.intro-copy { font-size: .94rem; color: var(--muted); line-height: 1.7; }
+.code-link { display: inline-block; margin-top: .55rem; color: var(--green); font-size: .84rem; font-weight: 700; text-underline-offset: .2em; }
+.lab { background: var(--white); border: 1px solid #cdd6c9; border-radius: 19px; overflow: hidden; box-shadow: 0 8px 28px #1c342008; }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #ebefe6; border-bottom: 1px solid var(--line); }
+.mode { background: transparent; color: var(--ink); border: 0; border-right: 1px solid var(--line); border-bottom: 3px solid transparent; padding: 12px 20px 10px; text-align: left; display: flex; align-items: center; gap: .8rem; min-height: 65px; }
+.mode:last-child { border-right: 0; }
+.mode:hover { background: #e2eadf; }
+.mode[aria-pressed="true"] { background: var(--pale-green); border-bottom-color: var(--green); }
+.mode:focus-visible { outline-offset: -4px; }
+.mode-index { padding: 5px 6px; border: 1px solid #bdcbbb; border-radius: 5px; color: var(--green); font-size: .73rem; }
+.mode[aria-pressed="true"] .mode-index { color: #fff; background: var(--green); border-color: var(--green); }
+.mode strong, .mode small { display: block; }
+.mode strong { font-size: 1rem; line-height: 1.35; }
+.mode small { margin-top: .24rem; font-size: .74rem; color: var(--muted); }
+.workspace { display: grid; grid-template-columns: 1.72fr 1fr; }
+.panel { min-width: 0; padding: 19px 22px 15px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+h2 { font-size: 1rem; font-weight: 750; }
+.tag { display: inline-block; padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.tree-canvas { margin-top: 12px; background-color: #f7f8f1; background-image: radial-gradient(#cdd8ca 1px, transparent 1px); background-size: 18px 18px; border: 1px solid #e0e5d9; border-radius: 12px; }
+#tree { display: block; width: 100%; max-height: 291px; }
+.edge { stroke: #a7b5a7; stroke-width: 2.5; }
+.edge.active-edge { stroke: var(--amber); stroke-width: 3.2; }
+.node > circle { fill: var(--white); stroke: #8e9e90; stroke-width: 2; transition: fill .18s, stroke .18s; }
+.node text { font: 700 25px var(--mono); text-anchor: middle; dominant-baseline: central; fill: var(--ink); }
+.node.is-visited > circle { fill: var(--pale-green); stroke: #6f9678; }
+.node.is-queued > circle { fill: var(--pale-blue); stroke: var(--blue); }
+.node.is-current > circle { fill: var(--pale-amber); stroke: var(--amber); stroke-width: 3; }
+.node .ordinal { fill: var(--green); stroke: #f7f8f1; }
+.node .ordinal-text { fill: #fff; font-size: 14px; }
+.legend { list-style: none; padding: 0; margin: 11px 0 0; display: flex; flex-wrap: wrap; gap: .55rem 1.1rem; color: var(--muted); font-size: .76rem; }
+.legend li { display: flex; gap: .4rem; align-items: center; }
+.dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid; }
+.dot.current { background: var(--pale-amber); border-color: var(--amber); }
+.dot.queued { background: var(--pale-blue); border-color: var(--blue); }
+.dot.visited { background: var(--pale-green); border-color: var(--green); }
+.state-panel { background: #f9faf5; border-left: 1px solid var(--line); }
+.stack-area { display: flex; justify-content: center; margin: 14px 0; gap: .6rem; }
+.stack-rack { width: 150px; height: 147px; display: flex; flex-direction: column; justify-content: flex-end; padding: 7px; border: 1px solid #91a79e; border-top: 0; border-radius: 0 0 8px 8px; background: linear-gradient(0deg, #e9efe9, #f9faf500); }
+.stack-items { display: grid; gap: 4px; text-align: center; }
+.stack-item { border: 1px solid #9cb2c2; border-radius: 4px; background: var(--pale-blue); color: #263d52; line-height: 25px; font: 700 .96rem/25px var(--mono); }
+.stack-item:first-child { border-color: #5e7c95; }
+.stack-empty { padding: 8px 0; color: var(--muted); font-size: .78rem; }
+.stack-labels { display: flex; flex-direction: column; justify-content: space-between; padding: 2px 0 6px; color: var(--muted); font-size: .74rem; }
+.step-explanation { padding: 10px 12px; border: 1px solid #e5dccb; border-radius: 8px; min-height: 76px; background: #faf4e8; }
+.step-kind { color: #813a1b; font-size: .73rem; font-weight: 800; margin-bottom: 4px; }
+.step-copy { font-size: .84rem; line-height: 1.6; }
+.last-visited { color: var(--muted); font-size: .76rem; margin-top: 8px; }
+.last-visited code { font-weight: 700; color: var(--green); margin-left: .3rem; }
+.output { border-top: 1px solid var(--line); padding: 12px 22px; display: flex; align-items: center; gap: .85rem 1.35rem; flex-wrap: wrap; }
+.output-heading { display: flex; align-items: baseline; gap: .6rem; }
+.output-heading span, #step-count { color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.output-items { display: flex; flex-wrap: wrap; gap: .4rem; max-width: 100%; list-style: none; margin: 0; padding: 0; }
+.output-items li { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 5px; border: 1px dashed #b5c3b4; font: 700 .91rem var(--mono); color: #647665; }
+.output-items .filled { border-style: solid; border-color: #92ab94; color: var(--green); background: var(--pale-green); }
+.output-items .new { border-color: var(--amber); color: #813a1b; background: var(--pale-amber); }
+.transport { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.6rem; border-top: 1px solid var(--line); padding: 13px 22px; background: #f9faf5; }
+.timeline { display: flex; align-items: center; gap: .7rem; flex: 1 1 210px; }
+.timeline label { color: var(--muted); font-size: .76rem; white-space: nowrap; }
+.timeline input { flex: 1; min-width: 55px; accent-color: var(--green); cursor: pointer; }
+.timeline #step-count { min-width: 52px; text-align: right; }
+.actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.actions button { min-height: 36px; padding: 5px 10px; border: 1px solid #c7d2c6; border-radius: 6px; background: var(--white); color: var(--ink); font-size: .81rem; white-space: nowrap; }
+.actions button:not(:disabled):hover { background: #e9efe6; border-color: #879e8a; }
+.actions button:disabled { color: #6f7c71; background: #f1f3ee; }
+.actions .primary { color: #fff; background: var(--green); border-color: var(--green); min-width: 97px; }
+.actions .primary:not(:disabled):hover { color: #fff; background: #173d2a; }
+.rule { margin: 15px 0 30px; display: flex; align-items: flex-start; gap: .75rem; border-left: 3px solid #78967b; background: #e9efe5; border-radius: 0 8px 8px 0; padding: 13px 16px; }
+.rule-mark { color: var(--green); font: 700 1.2rem var(--mono); }
+.rule h2 { color: var(--green); font-size: .89rem; margin-bottom: .3rem; }
+.rule p { color: var(--muted); font-size: .84rem; line-height: 1.6; }
+.pseudocode { margin-bottom: 30px; scroll-margin-top: 16px; }
+.pseudocode > h2 { font-size: 1.12rem; }
+.code-note { margin: 6px 0 12px; color: var(--muted); font-size: .83rem; line-height: 1.6; }
+.pseudocode code { font-family: var(--mono); }
+.code-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; }
+.code-pane { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--white); }
+.code-pane h3 { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #e9efe5; color: var(--green); font-size: .86rem; }
+.code-pane h3 span { margin-left: .4rem; color: var(--muted); font-size: .74rem; font-weight: 400; }
+.code-pane pre { margin: 0; padding: 13px 14px; overflow-x: auto; font: .84rem/1.55 var(--mono); }
+.code-link:focus-visible, .code-pane pre:focus-visible { outline: 3px solid #975026; outline-offset: -3px; }
+
+@media (max-width: 720px) {
+  .wrap { width: calc(100% - 30px); }
+  .intro { padding: 25px 0 19px; }
+  .workspace { grid-template-columns: 1fr; }
+  .code-grid { grid-template-columns: 1fr; }
+  .state-panel { border-left: 0; border-top: 1px solid var(--line); }
+  .mode { padding-inline: .65rem; gap: .4rem; }
+  .panel, .output, .transport { padding-inline: 15px; }
+}
+@media (max-width: 420px) {
+  .mode-index { display: none; }
+  .mode { justify-content: center; text-align: center; }
+  .mode strong { font-size: .87rem; }
+  .mode small { font-size: .69rem; }
+  .actions button { padding-inline: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node > circle { transition: none; }
+}
+
+
+.hub-back-bar {
+  position: sticky;
+  top: 0;
+  z-index: 9999;
+  background: rgba(246, 247, 244, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #dce2d6;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.hub-back-bar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #1d6f52;
+  background: #e4f3ec;
+  font-weight: 600;
+  font-size: 0.86rem;
+  text-decoration: none;
+  padding: 5px 11px;
+  border-radius: 8px;
+}
+.hub-back-bar span {
+  font-size: 0.82rem;
+  color: #54665c;
+  font-weight: 600;
+}
+
+</style>
+  
+  
+</head>
+<body>
+<div class="hub-back-bar"><a href="../index.html">← 返回知识库</a><span>二叉树遍历实验室</span></div>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <div class="brand">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="currentColor"/>
+          <path d="M16 8v8m-7 7v-7h14v7" stroke="#fff" fill="none" stroke-width="1.5"/>
+          <g fill="#fff"><circle cx="16" cy="8" r="2.5"/><circle cx="9" cy="23" r="2.5"/><circle cx="23" cy="23" r="2.5"/></g>
+        </svg>
+        <span>数据结构实验室</span>
+      </div>
+      <span class="masthead-topic"><span>01</span> / 二叉树</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow">交互演示 <span></span> TREE TRAVERSAL</p>
+      <h1 id="title">二叉树<span>遍历</span></h1>
+      <p class="intro-copy">用同一棵树比较三种访问顺序。逐步执行，观察结点何时入栈、出栈和被访问。</p>
+      <a class="code-link" href="#pseudocode">查看伪代码 ↓</a>
+    </section>
+    <section class="lab" aria-label="遍历演示">
+      <nav class="modes" aria-label="选择遍历方式">
+        <button class="mode" type="button" data-mode="pre" aria-pressed="true">
+          <span class="mode-index">01</span><span><strong>先序遍历</strong><small>根 → 左 → 右</small></span>
+        </button>
+        <button class="mode" type="button" data-mode="in" aria-pressed="false">
+          <span class="mode-index">02</span><span><strong>中序遍历</strong><small>左 → 根 → 右</small></span>
+        </button>
+        <button class="mode" type="button" data-mode="post" aria-pressed="false">
+          <span class="mode-index">03</span><span><strong>后序遍历</strong><small>左 → 右 → 根</small></span>
+        </button>
+      </nav>
+
+      <div class="workspace">
+        <section class="panel tree-panel" aria-labelledby="tree-title">
+          <div class="panel-head"><h2 id="tree-title">示例二叉树</h2><span class="tag" id="node-count"></span></div>
+          <div class="tree-canvas">
+            <svg id="tree" viewBox="0 0 650 298" role="img" aria-labelledby="tree-desc">
+              <title id="tree-desc">根是 b。按左、右顺序，b 的孩子是 a 和 f，a 的孩子是 h 和 i，f 的孩子是 d 和 g。h、i、d、g 各自的孩子分别是 j 和 k、l 和 m、c 和 e、n 和 o。</title>
+            </svg>
+          </div>
+          <ul class="legend" aria-label="图例">
+            <li><span class="dot current"></span>当前操作</li>
+            <li><span class="dot queued"></span>在栈中</li>
+            <li><span class="dot visited"></span>已访问</li>
+          </ul>
+        </section>
+
+        <section class="panel state-panel" aria-labelledby="stack-title">
+          <div class="panel-head"><h2 id="stack-title">显式栈</h2><span class="tag" id="stack-count">0 项</span></div>
+          <div class="stack-area">
+            <div class="stack-rack"><div id="stack" class="stack-items"></div></div>
+            <div class="stack-labels" aria-hidden="true"><span>栈顶 ↑</span><span>栈底</span></div>
+          </div>
+          <div id="step-explanation" class="step-explanation" aria-live="polite" aria-atomic="true">
+            <p id="step-kind" class="step-kind"></p>
+            <p id="step-copy" class="step-copy"></p>
+          </div>
+          <p id="last-visited" class="last-visited" hidden>上一次访问的结点 <code id="last-node"></code></p>
+        </section>
+      </div>
+
+      <section class="output" aria-labelledby="output-title">
+        <div class="output-heading"><h2 id="output-title">访问序列</h2><span id="output-count"></span></div>
+        <ol id="output" class="output-items" aria-label="当前访问序列"></ol>
+      </section>
+
+      <div class="transport">
+        <div class="timeline">
+          <label for="progress">执行进度</label>
+          <input id="progress" type="range" min="0" value="0" max="1">
+          <span id="step-count">0 / 1</span>
+        </div>
+        <div class="actions">
+          <button id="reset" type="button">↺ <span>重置</span></button>
+          <button id="back" type="button">‹ <span>上一步</span></button>
+          <button id="next" type="button"><span>下一步</span> ›</button>
+          <button id="play" type="button" class="primary">▶ <span>自动播放</span></button>
+        </div>
+      </div>
+      <noscript><p class="rule">请启用 JavaScript 以运行遍历演示。</p></noscript>
+    </section>
+    <aside class="rule" aria-labelledby="rule-title">
+      <span class="rule-mark" aria-hidden="true">↳</span>
+      <div><h2 id="rule-title"></h2><p id="rule-copy"></p></div>
+    </aside>
+    <section id="pseudocode" class="pseudocode" aria-labelledby="pseudocode-title">
+      <h2 id="pseudocode-title">先序遍历伪代码</h2>
+      <p class="code-note"><code>visit(x)</code> 将结点加入访问序列。<code>top()</code> 查看栈顶，<code>pop()</code> 弹出栈顶。</p>
+      <div class="code-grid">
+        <div class="code-pane">
+          <h3 id="stack-code-title">显式栈 <span>对应上方动画</span></h3>
+          <pre tabindex="0" aria-labelledby="stack-code-title"><code id="stack-code"></code></pre>
+        </div>
+        <div class="code-pane">
+          <h3 id="recursive-code-title">递归</h3>
+          <pre tabindex="0" aria-labelledby="recursive-code-title"><code id="recursive-code"></code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+<script>/* traversal.js */
+"use strict";
+
+globalThis.TraversalLab = (() => {
+  const nodes = {
+    b: { left: "a", right: "f", x: 325, y: 42 },
+    a: { left: "h", right: "i", x: 165, y: 112 },
+    f: { left: "d", right: "g", x: 485, y: 112 },
+    h: { left: "j", right: "k", x: 85, y: 184 },
+    i: { left: "l", right: "m", x: 245, y: 184 },
+    d: { left: "c", right: "e", x: 405, y: 184 },
+    g: { left: "n", right: "o", x: 565, y: 184 },
+    j: { x: 45, y: 256 },
+    k: { x: 125, y: 256 },
+    l: { x: 205, y: 256 },
+    m: { x: 285, y: 256 },
+    c: { x: 365, y: 256 },
+    e: { x: 445, y: 256 },
+    n: { x: 525, y: 256 },
+    o: { x: 605, y: 256 },
+  };
+
+  const rules = {
+    pre: {
+      name: "先序遍历",
+      rule: "遇到结点就访问，把右孩子留在栈里，自己继续向左走。当前路径走完后，从栈顶取出下一棵右子树。",
+      stackCode: `preorder(root):
+    S ← 空栈
+    x ← root
+    while x ≠ null or not S.empty():
+        if x = null:
+            x ← S.pop()
+        visit(x)
+        if x.right ≠ null:
+            S.push(x.right)
+        x ← x.left`,
+      recursiveCode: `preorder(x):
+    if x = null:
+        return
+    visit(x)
+    preorder(x.left)
+    preorder(x.right)`,
+    },
+    in: {
+      name: "中序遍历",
+      rule: "沿左孩子一路压栈。走到头后，弹出并访问栈顶，再从它的右孩子继续。",
+      stackCode: `inorder(root):
+    S ← 空栈
+    x ← root
+    while x ≠ null or not S.empty():
+        if x ≠ null:
+            S.push(x)
+            x ← x.left
+        else:
+            x ← S.pop()
+            visit(x)
+            x ← x.right`,
+      recursiveCode: `inorder(x):
+    if x = null:
+        return
+    inorder(x.left)
+    visit(x)
+    inorder(x.right)`,
+    },
+    post: {
+      name: "后序遍历",
+      rule: "沿左孩子一路压栈。检查栈顶时，如果右子树还没处理，就先去右子树。右孩子等于上一次访问的结点时，说明整棵右子树已处理完。",
+      stackCode: `postorder(root):
+    S ← 空栈
+    x ← root
+    last ← null
+    while x ≠ null or not S.empty():
+        if x ≠ null:
+            S.push(x)
+            x ← x.left
+        else:
+            node ← S.top()
+            right ← node.right
+            if right ≠ null and right ≠ last:
+                x ← right
+            else:
+                S.pop()
+                visit(node)
+                last ← node`,
+      recursiveCode: `postorder(x):
+    if x = null:
+        return
+    postorder(x.left)
+    postorder(x.right)
+    visit(x)`,
+    },
+  };
+
+  function trace(mode, tree = nodes, root = "b") {
+    const frames = [];
+    const stack = [];
+    const output = [];
+    let current = root;
+    let last = null;
+
+    function record(kind, copy, node, edge = null, visited = null) {
+      frames.push({ kind, copy, node, edge, visited, last, stack: [...stack], output: [...output] });
+    }
+
+    record("准备", root ? `从根结点 ${root} 开始。按「下一步」执行一次操作。` : "这是一棵空树。", root);
+
+    if (mode === "pre") {
+      while (current || stack.length) {
+        if (!current) {
+          current = stack.pop();
+          record("出栈", `当前左链走完了。弹出 ${current}，从这棵右子树继续。`, current);
+        }
+        const node = current;
+        const { left, right } = tree[node];
+        output.push(node);
+        record("访问", `先访问 ${node}，把它追加到访问序列。`, node, null, node);
+        if (right) {
+          stack.push(right);
+          record("入栈", `把 ${node} 的右孩子 ${right} 压栈，留到左子树走完后处理。`, right, [node, right]);
+        }
+        if (left) {
+          record("向左", `从 ${node} 移到左孩子 ${left}。`, left, [node, left]);
+        }
+        current = left;
+      }
+    } else {
+      while (current || stack.length) {
+        if (current) {
+          const node = current;
+          stack.push(node);
+          current = tree[node].left;
+          record("入栈", current
+            ? `压入 ${node}。接下来沿左孩子 ${current} 继续。`
+            : `压入 ${node}。它没有左孩子，接下来检查栈顶。`, node);
+          continue;
+        }
+
+        const node = stack.at(-1);
+        const { right } = tree[node];
+        if (mode === "post" && right && last !== right) {
+          current = right;
+          record("向右", `${node} 的右子树还没遍历。保留栈顶 ${node}，转向右孩子 ${right}。`, right, [node, right]);
+          continue;
+        }
+
+        stack.pop();
+        output.push(node);
+        last = node;
+        const reason = mode === "in"
+          ? "左子树已处理完。"
+          : right ? `刚访问了右子树的根 ${right}，左右子树都已处理完。` : "左子树已处理完，右子树为空。";
+        record("出栈并访问", `${reason} 弹出并访问 ${node}。`, node, null, node);
+
+        if (mode === "in" && right) {
+          current = right;
+          record("向右", `${node} 已访问。转向它的右孩子 ${right}。`, right, [node, right]);
+        }
+      }
+    }
+
+    record("完成", "待处理的结点和栈都已清空，遍历结束。", null);
+    return frames;
+  }
+
+  return { nodes, rules, trace };
+})();
+
+</script>
+<script>/* app.js */
+"use strict";
+
+(() => {
+  const { nodes, rules, trace } = globalThis.TraversalLab;
+  const $ = (id) => document.getElementById(id);
+  const modes = [...document.querySelectorAll("[data-mode]")];
+  const svg = $("tree");
+  const nodeElements = {};
+  const edgeElements = {};
+  const nodeCount = Object.keys(nodes).length;
+  $("node-count").textContent = `${nodeCount} 个结点`;
+  let mode = "pre";
+  let frames = trace(mode);
+  let step = 0;
+  let timer = null;
+
+  function svgElement(tag, attributes) {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    return element;
+  }
+
+  for (const [name, node] of Object.entries(nodes)) {
+    for (const child of [node.left, node.right]) {
+      if (!child) continue;
+      const edge = svgElement("line", { class: "edge", x1: node.x, y1: node.y, x2: nodes[child].x, y2: nodes[child].y });
+      svg.append(edge);
+      edgeElements[[name, child]] = edge;
+    }
+  }
+  for (const [name, { x, y }] of Object.entries(nodes)) {
+    const group = svgElement("g", { class: "node", transform: `translate(${x} ${y})` });
+    const circle = svgElement("circle", { r: 22 });
+    const label = svgElement("text", { x: 0, y: 0 });
+    label.textContent = name;
+    const badge = svgElement("g", { display: "none" });
+    badge.append(svgElement("circle", { class: "ordinal", cx: 20, cy: -18, r: 12 }));
+    const number = svgElement("text", { class: "ordinal-text", x: 20, y: -18 });
+    badge.append(number);
+    group.append(circle, label, badge);
+    svg.append(group);
+    nodeElements[name] = { group, badge, number };
+  }
+
+  function render() {
+    const frame = frames[step];
+    const end = frames.length - 1;
+    for (const [name, { group, badge, number }] of Object.entries(nodeElements)) {
+      const index = frame.output.indexOf(name);
+      group.classList.toggle("is-visited", index >= 0);
+      group.classList.toggle("is-queued", frame.stack.includes(name));
+      group.classList.toggle("is-current", frame.node === name);
+      badge.setAttribute("display", index >= 0 ? "inline" : "none");
+      number.textContent = index + 1;
+    }
+    for (const [key, element] of Object.entries(edgeElements)) {
+      element.classList.toggle("active-edge", key === frame.edge?.join(","));
+    }
+
+    const stackItems = [...frame.stack].reverse().map((name) => {
+      const item = document.createElement("div");
+      item.className = "stack-item";
+      item.textContent = name;
+      return item;
+    });
+    if (!stackItems.length) {
+      const empty = document.createElement("div");
+      empty.className = "stack-empty";
+      empty.textContent = "空栈";
+      stackItems.push(empty);
+    }
+    $("stack").replaceChildren(...stackItems);
+    $("stack").setAttribute("aria-label", frame.stack.length
+      ? `栈顶到底：${[...frame.stack].reverse().join("、")}` : "空栈");
+    $("stack-count").textContent = `${frame.stack.length} 项`;
+
+    const outputItems = Array.from({ length: nodeCount }, (_, index) => {
+      const name = frame.output[index];
+      const item = document.createElement("li");
+      item.textContent = name ?? index + 1;
+      item.classList.toggle("filled", Boolean(name));
+      item.classList.toggle("new", Boolean(name) && name === frame.visited);
+      if (!name) item.setAttribute("aria-hidden", "true");
+      return item;
+    });
+    $("output").replaceChildren(...outputItems);
+    $("output-count").textContent = `${frame.output.length} / ${nodeCount}`;
+    $("step-kind").textContent = frame.kind;
+    $("step-copy").textContent = frame.copy;
+    $("last-visited").hidden = mode !== "post";
+    $("last-node").textContent = frame.last ?? "无";
+    $("progress").max = end;
+    $("progress").value = step;
+    $("progress").setAttribute("aria-valuetext", `第 ${step} 步，共 ${end} 步`);
+    $("step-count").textContent = `${step} / ${end}`;
+    $("back").disabled = step === 0;
+    $("reset").disabled = step === 0 && timer === null;
+    $("next").disabled = step === end;
+    $("play").textContent = timer !== null ? "Ⅱ 暂停" : step === end ? "↺ 重播" : "▶ 自动播放";
+  }
+
+  function pause() {
+    if (timer !== null) window.clearInterval(timer);
+    timer = null;
+  }
+
+  function seek(next) {
+    pause();
+    step = Math.max(0, Math.min(frames.length - 1, next));
+    render();
+  }
+
+  function selectMode(nextMode) {
+    mode = nextMode;
+    frames = trace(mode);
+    for (const button of modes) button.setAttribute("aria-pressed", button.dataset.mode === mode);
+    const { name, rule, stackCode, recursiveCode } = rules[mode];
+    $("rule-title").textContent = `${name}怎么用栈？`;
+    $("rule-copy").textContent = rule;
+    $("pseudocode-title").textContent = `${name}伪代码`;
+    $("stack-code").textContent = stackCode;
+    $("recursive-code").textContent = recursiveCode;
+    seek(0);
+  }
+
+  for (const button of modes) button.addEventListener("click", () => {
+    if (mode !== button.dataset.mode) selectMode(button.dataset.mode);
+  });
+  $("back").addEventListener("click", () => seek(step - 1));
+  $("next").addEventListener("click", () => seek(step + 1));
+  $("reset").addEventListener("click", () => seek(0));
+  $("progress").addEventListener("input", (event) => seek(Number(event.target.value)));
+  $("play").addEventListener("click", () => {
+    if (timer !== null) {
+      pause();
+    } else {
+      if (step === frames.length - 1) step = 0;
+      timer = window.setInterval(() => {
+        step += 1;
+        if (step === frames.length - 1) pause();
+        render();
+      }, 800);
+    }
+    render();
+  });
+
+  selectMode(mode);
+})();
+
+</script>
+</body>
+</html>
