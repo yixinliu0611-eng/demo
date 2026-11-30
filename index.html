@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>数据结构与算法 · 可视化知识库</title>
+  <meta name="description" content="数据结构与算法课程交互式可视化讲解合集，支持手机与电脑端随时复习。">
+  <link rel="stylesheet" href="./assets/hub.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">DS</span>
+        <span>数据结构与算法 · 可视化库</span>
+      </div>
+      <button id="themeToggle" class="theme-btn" type="button" aria-label="切换明暗主题">
+        <span id="themeIcon">🌙</span>
+        <span id="themeLabel">深色</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-kicker">交互式课程复习中心</div>
+      <h1>把抽象算法变成可单步推演的可视化页面</h1>
+      <p>
+        所有课程可视化讲解统一归档在这里。支持手机与电脑端自适应浏览，按章节筛选或关键词搜索，随时点击进入单步动画演示与核心原理对照。
+      </p>
+      <div class="stats" id="statsBar"></div>
+    </section>
+
+    <section class="controls" aria-label="搜索与筛选">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input id="searchInput" type="search" placeholder="搜索知识点、算法名或标签（例如：Prim、并查集、第09周）..." autocomplete="off">
+      </div>
+      <div class="filters" id="categoryFilters" role="tablist" aria-label="按章节分类"></div>
+    </section>
+
+    <section class="grid" id="cardGrid" aria-live="polite"></section>
+    <div class="empty-state" id="emptyState" hidden>
+      没有匹配的可视化专题，试试换一个关键词或切换分类。
+    </div>
+
+    <footer>
+      数据结构与算法可视化知识库 · 静态零依赖，支持本地离线与云端部署同步查看
+    </footer>
+  </main>
+
+  <script src="./catalog.js"></script>
+  <script>
+    (function () {
+      const items = Array.isArray(window.VIZ_CATALOG) ? window.VIZ_CATALOG : [];
+      const grid = document.getElementById("cardGrid");
+      const emptyState = document.getElementById("emptyState");
+      const statsBar = document.getElementById("statsBar");
+      const filtersEl = document.getElementById("categoryFilters");
+      const searchInput = document.getElementById("searchInput");
+
+      let activeCategory = "全部";
+      let query = "";
+
+      // Theme persistence
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      const themeLabel = document.getElementById("themeLabel");
+
+      function applyTheme(theme) {
+        if (theme === "dark") {
+          root.setAttribute("data-theme", "dark");
+          themeIcon.textContent = "☀️";
+          themeLabel.textContent = "浅色";
+        } else {
+          root.removeAttribute("data-theme");
+          themeIcon.textContent = "🌙";
+          themeLabel.textContent = "深色";
+        }
+        try { localStorage.setItem("dsa-viz-theme", theme); } catch (_) {}
+      }
+
+      const savedTheme = (() => {
+        try { return localStorage.getItem("dsa-viz-theme"); } catch (_) { return null; }
+      })();
+      applyTheme(savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+      themeBtn.addEventListener("click", () => {
+        const isDark = root.getAttribute("data-theme") === "dark";
+        applyTheme(isDark ? "light" : "dark");
+      });
+
+      // Stats
+      const algoCount = items.reduce((sum, item) => sum + (item.algorithms ? item.algorithms.length : 1), 0);
+      const categories = ["全部", ...new Set(items.map(i => i.category).filter(Boolean))];
+      statsBar.innerHTML = `
+        <div class="stat-pill"><span>已收录专题</span><strong>${items.length}</strong></div>
+        <div class="stat-pill"><span>交互算法演示</span><strong>${algoCount}</strong></div>
+        <div class="stat-pill"><span>覆盖分类</span><strong>${Math.max(categories.length - 1, 0)}</strong></div>
+      `;
+
+      // Category chips
+      function renderFilters() {
+        filtersEl.innerHTML = "";
+        categories.forEach(cat => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "filter-chip" + (cat === activeCategory ? " active" : "");
+          btn.textContent = cat;
+          btn.addEventListener("click", () => {
+            activeCategory = cat;
+            renderFilters();
+            renderCards();
+          });
+          filtersEl.appendChild(btn);
+        });
+      }
+
+      function renderCards() {
+        const q = query.trim().toLowerCase();
+        const filtered = items.filter(item => {
+          const matchCat = activeCategory === "全部" || item.category === activeCategory;
+          if (!matchCat) return false;
+          if (!q) return true;
+          const haystack = [
+            item.title,
+            item.week,
+            item.category,
+            item.summary,
+            item.source,
+            ...(item.algorithms || []),
+            ...(item.tags || [])
+          ].join(" ").toLowerCase();
+          return haystack.includes(q);
+        });
+
+        grid.innerHTML = "";
+        emptyState.hidden = filtered.length > 0;
+
+        filtered.forEach(item => {
+          const card = document.createElement("a");
+          card.className = "card";
+          card.href = item.file;
+          const algoBadges = (item.algorithms || []).map(a => `<span class="tag algo">${a}</span>`).join("");
+          const tagBadges = (item.tags || []).map(t => `<span class="tag">${t}</span>`).join("");
+          card.innerHTML = `
+            <div class="card-meta">
+              <span class="badge-week">${item.week || "专题"}</span>
+              <span class="badge-cat">${item.category || "未分类"}</span>
+            </div>
+            <h2>${item.title}</h2>
+            <p>${item.summary || ""}</p>
+            <div class="tag-row">${algoBadges}${tagBadges}</div>
+            <div class="card-footer">
+              <span class="card-source" title="${item.source || ""}">${item.source || item.updatedAt || ""}</span>
+              <span class="open-link">进入演示 →</span>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      searchInput.addEventListener("input", (e) => {
+        query = e.target.value;
+        renderCards();
+      });
+
+      renderFilters();
+      renderCards();
+    })();
+  </script>
+</body>
+</html>
