@@ -22,32 +22,42 @@
       <p>从最低失衡祖先 <code>g</code> 出发沿更高子树找到 <code>p</code>、<code>v</code>：通过 <code>g → p → v</code> 是<strong>同侧直线</strong>还是<strong>异侧折线</strong>秒判单旋/双旋类型，并统一用 <strong>(3+4)-重构</strong> 一步复衡。</p>
     </section>
 
-    <nav class="mode-bar" aria-label="选择失衡类型或课件例题">
-      <button class="mode-btn active" type="button" data-mode="LL">
-        <strong>LL 型 · 单旋（zig-zig）</strong>
-        <span>左 → 左（同侧）· 一次右旋 zig(g)</span>
+    <nav class="mode-bar" aria-label="选择失衡类型、基本旋转原理或课件例题">
+      <button class="mode-btn active" type="button" data-mode="zig">
+        <strong>右旋 zig(v) 实现</strong>
+        <span>顺时针 · 3 组指针改接拆解</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="zag">
+        <strong>左旋 zag(v) 实现</strong>
+        <span>逆时针 · 3 组指针改接拆解</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="LL">
+        <strong>LL 型 · 单旋</strong>
+        <span>zig-zig · 一次 zig(g)</span>
       </button>
       <button class="mode-btn" type="button" data-mode="RR">
-        <strong>RR 型 · 单旋（zag-zag）</strong>
-        <span>右 → 右（同侧）· 一次左旋 zag(g)</span>
+        <strong>RR 型 · 单旋</strong>
+        <span>zag-zag · 一次 zag(g)</span>
       </button>
       <button class="mode-btn" type="button" data-mode="LR">
-        <strong>LR 型 · 双旋（zig-zag）</strong>
-        <span>左 → 右（异侧）· 先 zag(p) 再 zig(g)</span>
+        <strong>LR 型 · 双旋</strong>
+        <span>zig-zag · zag(p)→zig(g)</span>
       </button>
       <button class="mode-btn" type="button" data-mode="RL">
-        <strong>RL 型 · 双旋（zag-zig）</strong>
-        <span>右 → 左（异侧）· 先 zig(p) 再 zag(g)</span>
+        <strong>RL 型 · 双旋</strong>
+        <span>zag-zig · zig(p)→zag(g)</span>
       </button>
       <button class="mode-btn" type="button" data-mode="slide49">
         <strong>课件原题：删除 27</strong>
-        <span>第 49 页思考题 · RL 双旋实战</span>
+        <span>第 49 页 · RL 双旋实战</span>
       </button>
     </nav>
 
     <section class="control-dock">
       <label>当前演示视角
         <select id="modeSelect">
+          <option value="zig">基本右旋 zig(v) 指针实现（课件第 31 页）</option>
+          <option value="zag">基本左旋 zag(v) 指针实现（课件第 31 页）</option>
           <option value="LL">LL 型（左-左单旋 · zig-zig）</option>
           <option value="RR">RR 型（右-右单旋 · zag-zag）</option>
           <option value="LR">LR 型（左-右双旋 · zig-zag）</option>
@@ -184,12 +194,12 @@
 
       <div class="insight-grid">
         <div class="insight">
-          <strong>口诀：三步秒判单双旋与类型</strong>
-          ① 从新插入/删除点向上找<strong>最低失衡祖先 <code>g</code></strong>（<code>|balFac(g)| = 2</code>）；② 连续两次走向更高孩子得到 <code>p = tallerChild(g)</code>、<code>v = tallerChild(p)</code>（若删除时 <code>p</code> 的两孩子等高，取与 <code>p</code> 同侧者优先做单旋）；③ 看两步方向：<strong>同侧（LL / RR）必单旋，异侧（LR / RL）必双旋</strong>。
+          <strong>单次旋转（zig / zag）底层是如何用指针实现的？</strong>
+          每次局部旋转都是 <code>O(1)</code> 常数时间，只改接<strong>3 组父子指针</strong>：① <strong>过继中间子树 Y</strong>（右旋时把 <code>c-&gt;rc</code> 挂到 <code>v-&gt;lc</code>；左旋时把 <code>c-&gt;lc</code> 挂到 <code>v-&gt;rc</code>）；② <strong>顶替父节点位置</strong>（让 <code>c</code> 接入 <code>v-&gt;parent</code>）；③ <strong>父子身份互换</strong>（右旋令 <code>c-&gt;rc = v</code>；左旋令 <code>c-&gt;lc = v</code>），最后自底向上更新 <code>v</code> 与 <code>c</code> 的高度。
         </div>
         <div class="insight">
-          <strong>为什么 3+4 重构比记旋转方向更不易错？</strong>
-          无论单旋还是双旋，局部都只涉及 3 个节点（<code>g, p, v</code>）和 4 棵子树。直接把 3 个节点按<strong>中序从小到大</strong>排为 <code>a &lt; b &lt; c</code>，4 棵子树从左到右排为 <code>T0, T1, T2, T3</code>，让中间值 <strong><code>b</code> 做新根</strong>、<code>a, c</code> 做左右孩子并依次挂接 <code>T0..T3</code>，一步到位且绝对不会破坏 BST 顺序性！
+          <strong>为什么 3+4 重构比手写多次旋转更不易错？</strong>
+          传统双旋（LR / RL）需要连续改接两轮共 6 组指针，容易写漏 <code>parent</code> 指针；而 <strong>3+4 重构</strong> 直接按中序排好 <code>a &lt; b &lt; c</code> 与 <code>T0..T3</code>，用统一的 <code>connect34()</code> 一次性重连，逻辑等价且零分支冗余！
         </div>
       </div>
     </section>
@@ -201,6 +211,186 @@
   <script>
     (function () {
       AppleLab.initTheme();
+
+      const CODE_ZIG = [
+        "BinNodePosi<T> zig(BinNodePosi<T> v) {   // 顺时针右旋",
+        "  BinNodePosi<T> c = v->lc;              // 1. 取出左孩子 c",
+        "  c->parent = v->parent;                 // 2. c 接替 v 向上连入父节点",
+        "  v->lc = c->rc;                         // 3. 中间子树 Y 过继给 v->lc",
+        "  if (v->lc) v->lc->parent = v;",
+        "  c->rc = v;  v->parent = c;             // 4. v 降为 c 的右孩子",
+        "  updateHeight(v); updateHeight(c);      // 5. 先更新下沉者 v，再更新 c",
+        "  return c;                              // 返回新子树根 c",
+        "}"
+      ];
+
+      const CODE_ZAG = [
+        "BinNodePosi<T> zag(BinNodePosi<T> v) {   // 逆时针左旋",
+        "  BinNodePosi<T> c = v->rc;              // 1. 取出右孩子 c",
+        "  c->parent = v->parent;                 // 2. c 接替 v 向上连入父节点",
+        "  v->rc = c->lc;                         // 3. 中间子树 Y 过继给 v->rc",
+        "  if (v->rc) v->rc->parent = v;",
+        "  c->lc = v;  v->parent = c;             // 4. v 降为 c 的左孩子",
+        "  updateHeight(v); updateHeight(c);      // 5. 先更新下沉者 v，再更新 c",
+        "  return c;                              // 返回新子树根 c",
+        "}"
+      ];
+
+      function buildBasicRotationFrames(dir) {
+        const isZig = dir === "zig";
+        const m = isZig ? {
+          title: "基本右旋 zig(v) 指针实现（顺时针）",
+          kindLabel: "基本操作 O(1)",
+          typeLabel: "zig(v) 顺时针右旋",
+          opsLabel: "3 组指针改接",
+          inorder: ["X", "c", "Y", "v", "Z"],
+          ptrRows: [
+            { step: "① 向上接替", op: "c->parent = v->parent", desc: "让 c 取代 v 原先在父节点中的位置" },
+            { step: "② 过继子树 Y", op: "v->lc = c->rc (Y)", desc: "原 c 的右子树 Y 介于 c 与 v 之间，改挂到 v 的左侧" },
+            { step: "③ 父子互换", op: "c->rc = v; v->parent = c", desc: "v 顺时针下沉为 c 的右孩子，c 升为新根" },
+            { step: "④ 更新高度", op: "updateHeight(v) → updateHeight(c)", desc: "必须先算下沉的 v，再算上升的新根 c" }
+          ]
+        } : {
+          title: "基本左旋 zag(v) 指针实现（逆时针）",
+          kindLabel: "基本操作 O(1)",
+          typeLabel: "zag(v) 逆时针左旋",
+          opsLabel: "3 组指针改接",
+          inorder: ["Z", "v", "Y", "c", "X"],
+          ptrRows: [
+            { step: "① 向上接替", op: "c->parent = v->parent", desc: "让 c 取代 v 原先在父节点中的位置" },
+            { step: "② 过继子树 Y", op: "v->rc = c->lc (Y)", desc: "原 c 的左子树 Y 介于 v 与 c 之间，改挂到 v 的右侧" },
+            { step: "③ 父子互换", op: "c->lc = v; v->parent = c", desc: "v 逆时针下沉为 c 的左孩子，c 升为新根" },
+            { step: "④ 更新高度", op: "updateHeight(v) → updateHeight(c)", desc: "必须先算下沉的 v，再算上升的新根 c" }
+          ]
+        };
+
+        const before = isZig ? {
+          nodes: [
+            { id: "v", role: "v", label: "v", sub: "原根（将下沉）", x: 430, y: 76, tone: "red" },
+            { id: "c", role: "c", label: "c", sub: "左子（将上提）", x: 265, y: 168, tone: "accent" }
+          ],
+          edges: [["v", "c", "L"]],
+          subtrees: [
+            { id: "X", label: "X", parent: "c", x: 165, y: 292, h: 52, tall: true },
+            { id: "Y", label: "Y", parent: "c", x: 355, y: 292, h: 52, tall: false },
+            { id: "Z", label: "Z", parent: "v", x: 545, y: 220, h: 52, tall: false }
+          ]
+        } : {
+          nodes: [
+            { id: "v", role: "v", label: "v", sub: "原根（将下沉）", x: 270, y: 76, tone: "red" },
+            { id: "c", role: "c", label: "c", sub: "右子（将上提）", x: 435, y: 168, tone: "accent" }
+          ],
+          edges: [["v", "c", "R"]],
+          subtrees: [
+            { id: "Z", label: "Z", parent: "v", x: 155, y: 220, h: 52, tall: false },
+            { id: "Y", label: "Y", parent: "c", x: 345, y: 292, h: 52, tall: false },
+            { id: "X", label: "X", parent: "c", x: 535, y: 292, h: 52, tall: true }
+          ]
+        };
+
+        const mid = isZig ? {
+          nodes: [
+            { id: "v", role: "v", label: "v", sub: "接管 Y", x: 440, y: 122, tone: "orange" },
+            { id: "c", role: "c", label: "c", sub: "准备上提", x: 255, y: 122, tone: "green" }
+          ],
+          edges: [],
+          subtrees: [
+            { id: "X", label: "X", parent: "c", x: 165, y: 268, h: 52, tall: true },
+            { id: "Y", label: "Y (过继)", parent: "v", x: 355, y: 292, h: 52, tall: false, highlight: true },
+            { id: "Z", label: "Z", parent: "v", x: 545, y: 268, h: 52, tall: false }
+          ]
+        } : {
+          nodes: [
+            { id: "v", role: "v", label: "v", sub: "接管 Y", x: 260, y: 122, tone: "orange" },
+            { id: "c", role: "c", label: "c", sub: "准备上提", x: 445, y: 122, tone: "green" }
+          ],
+          edges: [],
+          subtrees: [
+            { id: "Z", label: "Z", parent: "v", x: 155, y: 268, h: 52, tall: false },
+            { id: "Y", label: "Y (过继)", parent: "v", x: 345, y: 292, h: 52, tall: false, highlight: true },
+            { id: "X", label: "X", parent: "c", x: 535, y: 268, h: 52, tall: true }
+          ]
+        };
+
+        const after = isZig ? {
+          nodes: [
+            { id: "c", role: "c", label: "c", sub: "新根（深度 -1）", x: 270, y: 76, tone: "green" },
+            { id: "v", role: "v", label: "v", sub: "右子（深度 +1）", x: 435, y: 168, tone: "accent" }
+          ],
+          edges: [["c", "v", "R"]],
+          subtrees: [
+            { id: "X", label: "X", parent: "c", x: 155, y: 220, h: 52, tall: true },
+            { id: "Y", label: "Y", parent: "v", x: 345, y: 292, h: 52, tall: false },
+            { id: "Z", label: "Z", parent: "v", x: 535, y: 292, h: 52, tall: false }
+          ]
+        } : {
+          nodes: [
+            { id: "c", role: "c", label: "c", sub: "新根（深度 -1）", x: 430, y: 76, tone: "green" },
+            { id: "v", role: "v", label: "v", sub: "左子（深度 +1）", x: 265, y: 168, tone: "accent" }
+          ],
+          edges: [["c", "v", "L"]],
+          subtrees: [
+            { id: "Z", label: "Z", parent: "v", x: 165, y: 292, h: 52, tall: false },
+            { id: "Y", label: "Y", parent: "v", x: 355, y: 292, h: 52, tall: false },
+            { id: "X", label: "X", parent: "c", x: 545, y: 220, h: 52, tall: true }
+          ]
+        };
+
+        return [
+          {
+            meta: m,
+            phase: "步骤 1 · 初始形态",
+            title: isZig ? "准备对 v 执行顺时针右旋 zig(v)" : "准备对 v 执行逆时针左旋 zag(v)",
+            copy: isZig
+              ? "取 c = v->lc。左侧子树 X 偏深，目标是在不打乱中序 X < c < Y < v < Z 的前提下，把 c 提上来、让 v 沉下去。"
+              : "取 c = v->rc。右侧子树 X 偏深，目标是在不打乱中序 Z < v < Y < c < X 的前提下，把 c 提上来、让 v 沉下去。",
+            formula: isZig ? "c = v->lc;   中序：X < c < Y < v < Z" : "c = v->rc;   中序：Z < v < Y < c < X",
+            layout: before,
+            highlightPath: true,
+            codeType: dir,
+            codeLine: 1,
+            ptrIdx: 0
+          },
+          {
+            meta: m,
+            phase: "步骤 2 · 过继中间子树 Y",
+            title: isZig ? "断开 c→Y，把中间子树 Y 改挂到 v->lc" : "断开 c→Y，把中间子树 Y 改挂到 v->rc",
+            copy: isZig
+              ? "最关键的一步！因为 Y 中所有节点满足 c < Y < v，当 v 变成 c 的右孩子后，Y 正好应该挂在 v 的左指针 v->lc 上！"
+              : "最关键的一步！因为 Y 中所有节点满足 v < Y < c，当 v 变成 c 的左孩子后，Y 正好应该挂在 v 的右指针 v->rc 上！",
+            formula: isZig ? "v->lc = c->rc;  if (Y) Y->parent = v;" : "v->rc = c->lc;  if (Y) Y->parent = v;",
+            layout: mid,
+            highlightPath: true,
+            codeType: dir,
+            codeLine: 3,
+            ptrIdx: 1
+          },
+          {
+            meta: m,
+            phase: "步骤 3 · 父子互换 & 向上重连",
+            title: isZig ? "c 升为新根，v 成为 c 的右孩子（c->rc = v）" : "c 升为新根，v 成为 c 的左孩子（c->lc = v）",
+            copy: "把 c 向上连入 v 原来的父节点，再让 v 挂在 c 下方。注意：整个旋转只修改了常数个指针（O(1)），没有任何节点被新建或删除！",
+            formula: isZig ? "c->parent = v->parent;  c->rc = v;  v->parent = c;" : "c->parent = v->parent;  c->lc = v;  v->parent = c;",
+            layout: after,
+            highlightPath: false,
+            codeType: dir,
+            codeLine: 5,
+            ptrIdx: 2
+          },
+          {
+            meta: m,
+            phase: "步骤 4 · 自底向上更新高度",
+            title: "先 updateHeight(v)，再 updateHeight(c)",
+            copy: "旋转后 v 深度 +1、c 深度 -1，整棵子树高度变化幅度不超过 1。因为 c 现在是 v 的父亲，必须先重算 v 的高度，再重算 c 的高度！",
+            formula: "updateHeight(v);  updateHeight(c);  return c;",
+            layout: after,
+            highlightPath: false,
+            codeType: dir,
+            codeLine: 6,
+            ptrIdx: 3
+          }
+        ];
+      }
 
       const CODE_ROTATE = [
         "BinNodePosi<T> rotateAt(BinNodePosi<T> v) {",
@@ -570,7 +760,7 @@
       const svg = document.getElementById("avlSvg");
       const modeSelect = document.getElementById("modeSelect");
       const speedSelect = document.getElementById("speedSelect");
-      let mode = "LL";
+      let mode = "zig";
 
       function renderConcrete(c) {
         const byId = Object.fromEntries(c.nodes.map(n => [n.id, n]));
@@ -632,20 +822,22 @@
           const h = st.tall ? st.h + 16 : st.h;
           const topY = st.y - st.h / 2;
           const botY = topY + h;
-          const w = 26;
+          const w = 28;
+          const stStroke = st.highlight ? "var(--orange)" : "var(--accent)";
+          const stFill = st.highlight ? "var(--orange-soft)" : "var(--accent-soft)";
           html += `
             <g>
               <path d="M ${st.x} ${topY} L ${st.x - w} ${botY} L ${st.x + w} ${botY} Z"
-                fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+                fill="${stFill}" stroke="${stStroke}" stroke-width="${st.highlight ? 2.8 : 2}" stroke-linejoin="round"/>
               <text x="${st.x}" y="${topY + h * 0.66}" text-anchor="middle" dominant-baseline="central"
-                font-size="12" font-weight="700" fill="var(--accent)">${st.label}</text>
+                font-size="11.5" font-weight="700" fill="${stStroke}">${st.label}</text>
               ${st.tall ? `<rect x="${st.x - 18}" y="${botY - 10}" width="36" height="8" rx="4" fill="var(--orange)"/>` : ""}
             </g>
           `;
         });
 
         // Nodes
-        const abcByRole = { [frame.meta.abc.a]: "a", [frame.meta.abc.b]: "b", [frame.meta.abc.c]: "c" };
+        const abcByRole = frame.meta.abc ? { [frame.meta.abc.a]: "a", [frame.meta.abc.b]: "b", [frame.meta.abc.c]: "c" } : {};
         L.nodes.forEach(n => {
           const t = TONE_MAP[n.tone] || TONE_MAP.accent;
           const abcTag = frame.showABC && abcByRole[n.role] ? `${n.label} → ${abcByRole[n.role]}` : n.sub;
@@ -687,21 +879,39 @@
           return `<span class="chip ${isNode ? "done" : ""}">${tok}</span>`;
         }).join("");
 
-        // 3+4 mapping table
-        document.getElementById("mapTable").innerHTML = `
-          <table>
-            <thead><tr><th>3+4 角色</th><th>对应节点 / 子树</th><th>重构后位置</th></tr></thead>
-            <tbody>
-              <tr class="hl-done"><td><strong>b（中）</strong></td><td>${m.abc.b}</td><td>新子树根节点</td></tr>
-              <tr><td><strong>a（小）</strong></td><td>${m.abc.a}</td><td>b 的左孩子</td></tr>
-              <tr><td><strong>c（大）</strong></td><td>${m.abc.c}</td><td>b 的右孩子</td></tr>
-              <tr><td><code>T0</code> / <code>T1</code></td><td>${m.ts[0]} 、 ${m.ts[1]}</td><td>a 的左 / 右子树</td></tr>
-              <tr><td><code>T2</code> / <code>T3</code></td><td>${m.ts[2]} 、 ${m.ts[3]}</td><td>c 的左 / 右子树</td></tr>
-            </tbody>
-          </table>
-        `;
+        // Mapping or Pointer-rewiring table
+        if (m.ptrRows) {
+          const rows = m.ptrRows.map((r, i) => `
+            <tr class="${frame.ptrIdx === i ? "hl-active" : frame.ptrIdx > i ? "hl-done" : ""}">
+              <td><strong>${r.step}</strong></td>
+              <td><code>${r.op}</code></td>
+              <td>${r.desc}</td>
+            </tr>
+          `).join("");
+          document.getElementById("mapTable").innerHTML = `
+            <table>
+              <thead><tr><th>阶段</th><th>指针操作</th><th>作用说明</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          `;
+        } else {
+          document.getElementById("mapTable").innerHTML = `
+            <table>
+              <thead><tr><th>3+4 角色</th><th>对应节点 / 子树</th><th>重构后位置</th></tr></thead>
+              <tbody>
+                <tr class="hl-done"><td><strong>b（中）</strong></td><td>${m.abc.b}</td><td>新子树根节点</td></tr>
+                <tr><td><strong>a（小）</strong></td><td>${m.abc.a}</td><td>b 的左孩子</td></tr>
+                <tr><td><strong>c（大）</strong></td><td>${m.abc.c}</td><td>b 的右孩子</td></tr>
+                <tr><td><code>T0</code> / <code>T1</code></td><td>${m.ts[0]} 、 ${m.ts[1]}</td><td>a 的左 / 右子树</td></tr>
+                <tr><td><code>T2</code> / <code>T3</code></td><td>${m.ts[2]} 、 ${m.ts[3]}</td><td>c 的左 / 右子树</td></tr>
+              </tbody>
+            </table>
+          `;
+        }
 
-        const codeArr = frame.codeType === "connect34" ? CODE_CONNECT34 : CODE_ROTATE;
+        const codeArr = frame.codeType === "zig" ? CODE_ZIG
+          : frame.codeType === "zag" ? CODE_ZAG
+          : frame.codeType === "connect34" ? CODE_CONNECT34 : CODE_ROTATE;
         AppleLab.renderCode(document.getElementById("codeBox"), codeArr, frame.codeLine);
       }
 
@@ -717,7 +927,9 @@
       });
 
       function rebuild() {
-        const frames = mode === "slide49" ? buildSlide49Frames() : buildCaseFrames(mode);
+        const frames = (mode === "zig" || mode === "zag")
+          ? buildBasicRotationFrames(mode)
+          : mode === "slide49" ? buildSlide49Frames() : buildCaseFrames(mode);
         player.setFrames(frames);
       }
 
