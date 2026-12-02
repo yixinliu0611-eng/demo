@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>红黑树与 B-树实战实验室 · 算法可视化库</title>
+  <link rel="stylesheet" href="../assets/apple-lab.css">
+  <style>
+    .practice-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .practice-row + .practice-row {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .control-dock input[type="number"] {
+      border: 1px solid var(--border-strong);
+      background: var(--glass-bg-strong);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      width: 96px;
+      outline: none;
+    }
+    .control-dock input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .btn.danger {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .btn.danger:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
+    .svg-clickable {
+      cursor: pointer;
+    }
+    .hint-line {
+      font-size: 0.78rem;
+      color: var(--text-2);
+      margin: -6px 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back-link" href="../index.html">‹ 知识库</a>
+      <span class="top-title">红黑树与 B-树实战实验室</span>
+      <button id="themeToggle" class="theme-btn" type="button">◐ 深色外观</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="lab-hero">
+      <span class="eyebrow">第 11 周 · 高级搜索树 · 交互实战演练场</span>
+      <h1>红黑树与 B-树手动增删实验室</h1>
+      <p>自由输入初始数据批量建树，并手动<strong>插入或删除任意元素</strong>，单步观察红黑树的双红/双黑修正（<code>RR-1/RR-2</code>、<code>BB-1/BB-2/BB-3</code>）与 B-树的上溢分裂、下溢借键与合并。</p>
+    </section>
+
+    <nav class="mode-bar" aria-label="选择高级搜索树类型">
+      <button class="mode-btn active" type="button" data-tree="rb">
+        <strong>红黑树（Red-Black Tree）</strong>
+        <span>双红修正 RR-1/RR-2 · 双黑修正 BB-1/2/3</span>
+      </button>
+      <button class="mode-btn" type="button" data-tree="btree">
+        <strong>B-树（m 阶多路平衡树）</strong>
+        <span>上溢分裂 solveOverflow · 下溢旋转借键/合并</span>
+      </button>
+    </nav>
+
+    <section class="control-dock">
+      <div class="practice-row">
+        <label>批量数据
+          <input id="batchInput" type="text" value="10, 20, 30, 15, 25, 5, 1, 18, 22" style="width:240px" placeholder="逗号或空格分隔整数">
+        </label>
+        <button id="btnBatch" class="btn compact primary" type="button">载入建树</button>
+        <label>预设
+          <select id="presetSelect">
+            <option value="10, 20, 30, 15, 25, 5, 1, 18, 22">经典教学序列（9 元素）</option>
+            <option value="1, 2, 3, 4, 5, 6, 7, 8, 9, 10">有序递增序列（测连续平衡）</option>
+            <option value="50, 30, 70, 20, 40, 60, 80, 10, 25, 35, 45">对称多分支树（11 元素）</option>
+          </select>
+        </label>
+        <label id="orderWrap" style="display:none">B-树阶数 m
+          <select id="orderSelect">
+            <option value="3">3 阶（2-3 树，最多 2 键）</option>
+            <option value="4" selected>4 阶（2-3-4 树，最多 3 键）</option>
+            <option value="5">5 阶（最多 4 键）</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="practice-row">
+        <label>手动操作元素
+          <input id="valInput" type="number" value="12" placeholder="输入整数">
+        </label>
+        <button id="btnInsert" class="btn compact primary" type="button">＋ 插入元素</button>
+        <button id="btnDelete" class="btn compact danger" type="button">－ 删除元素</button>
+        <button id="btnRandom" class="btn compact" type="button">🎲 随机插入</button>
+        <button id="btnClear" class="btn compact" type="button">清空树</button>
+        <label style="margin-left:auto">速度
+          <select id="speedSelect">
+            <option value="1400">0.5x</option>
+            <option value="850" selected>1x</option>
+            <option value="400">2x</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="studio">
+      <div class="card">
+        <div class="card-head">
+          <h2 id="stageTitle">红黑树交互画布</h2>
+          <span class="sub-label" id="stageMeta"></span>
+        </div>
+
+        <div class="stage-frame">
+          <svg id="treeSvg" viewBox="0 0 760 390" role="img" aria-label="红黑树与 B-树可视化画布"></svg>
+        </div>
+        <p class="hint-line">提示：直接点击画布中的任意节点（或关键码），即可快速填入上方输入框方便删除或测试。</p>
+
+        <div class="legend" id="legendBar"></div>
+
+        <div class="metrics">
+          <div class="metric"><span id="m1Label">节点总数</span><strong id="m1Val">0</strong></div>
+          <div class="metric"><span id="m2Label">黑高度 / 树高</span><strong id="m2Val">0</strong></div>
+          <div class="metric"><span id="m3Label">性质自检</span><strong id="m3Val">✓ 合法</strong></div>
+        </div>
+
+        <div class="narration" aria-live="polite">
+          <span class="phase-badge" id="stepPhase">就绪</span>
+          <h3 id="stepTitle">已建树，等待手动插入或删除</h3>
+          <p id="stepCopy"></p>
+          <div class="formula-pill" id="stepFormula" hidden></div>
+        </div>
+
+        <div class="transport">
+          <div class="timeline">
+            <span>本次操作推演</span>
+            <input id="progressSlider" type="range" min="0" max="0" value="0">
+            <span id="stepCounter">1 / 1</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn" id="btnReset" type="button">↺ 重置本步</button>
+            <button class="btn" id="btnPrev" type="button">‹ 上一步</button>
+            <button class="btn" id="btnNext" type="button">下一步 ›</button>
+            <button class="btn primary" id="btnPlay" type="button">▶ 自动播放</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>操作日志与同步伪代码</h2>
+          <span class="sub-label" id="inspBadge">红黑树模式</span>
+        </div>
+
+        <p class="section-label">中序有序序列（验证顺序性）</p>
+        <div class="chip-strip" id="inorderStrip"></div>
+
+        <p class="section-label">最近操作记录</p>
+        <div class="table-shell" id="logTable"></div>
+
+        <p class="section-label">同步核心算法伪代码</p>
+        <div class="code-window" id="codeBox"></div>
+      </div>
+    </section>
+
+    <section class="card summary-card">
+      <h2>红黑树与 B-树核心修正规则速查</h2>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr><th>数据结构</th><th>失衡 / 违规场景</th><th>修正策略</th><th>调整次数上界</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>红黑树 · 插入</strong></td>
+              <td>双红缺陷（父 <code>p</code> 与新节点 <code>x</code> 同为红）</td>
+              <td><strong>RR-1（叔黑）</strong>：3+4 重构 + 新根染黑、两子染红；<strong>RR-2（叔红）</strong>：父叔染黑、祖父染红并继续上查</td>
+              <td>旋转 ≤ <code>2</code> 次（<code>O(1)</code>），染色 ≤ <code>O(log n)</code></td>
+            </tr>
+            <tr>
+              <td><strong>红黑树 · 删除</strong></td>
+              <td>双黑缺陷（删去黑节点且替代者为黑）</td>
+              <td><strong>BB-1（兄黑有红侄）</strong>：3+4 重构；<strong>BB-2（兄黑无红侄）</strong>：兄染红，父红染黑或双黑上移；<strong>BB-3（兄红）</strong>：旋转变色转为 BB-1/BB-2R</td>
+              <td>旋转 ≤ <code>3</code> 次（<code>O(1)</code>），染色 ≤ <code>O(log n)</code></td>
+            </tr>
+            <tr>
+              <td><strong>B-树 · 插入</strong></td>
+              <td>节点上溢（关键码数达到 <code>m</code>）</td>
+              <td><strong><code>solveOverflow</code></strong>：取中位键 <code>s = ⌊m/2⌋</code> 上升并入父节点，左右分裂为两个合法节点</td>
+              <td>最多沿树高分裂 <code>O(log_m n)</code> 次</td>
+            </tr>
+            <tr>
+              <td><strong>B-树 · 删除</strong></td>
+              <td>节点下溢（关键码数 <code>&lt; ⌈m/2⌉ - 1</code>）</td>
+              <td><strong><code>solveUnderflow</code></strong>：优先向左/右富裕兄弟<strong>旋转借键</strong>；否则与兄弟及父分隔键<strong>合并（Merge）</strong>并继续上查</td>
+              <td>最多沿树高合并 <code>O(log_m n)</code> 次</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="insight-grid">
+        <div class="insight">
+          <strong>红黑树与 4 阶 B-树（2-3-4 树）的同构关系</strong>
+          把红黑树中每个<strong>红节点提升到与其黑父亲同一高度</strong>，就会一一对应成一棵 <strong>4 阶 B-树</strong>！其中 RR-2 变色等价于 B-树节点上溢分裂，BB-2B 双黑上移等价于 B-树节点下溢合并。
+        </div>
+        <div class="insight">
+          <strong>如何高效使用本演练场练习？</strong>
+          ① 先点「载入建树」生成基础树；② 尝试在红黑树中连续插入递增序列观察 <code>RR-1 / RR-2</code>，再点击任意黑色叶子删除观察 <code>BB-1 / BB-2 / BB-3</code>；③ 切换到 B-树（选 3 阶或 4 阶）插入触发分裂、删除触发借键与合并！
+        </div>
+      </div>
+    </section>
+
+    <footer>第11周 · 红黑树与 B-树实战实验室（对照《第11周-高级搜索树2-B-树.pdf》） · 键盘快捷键：← / → / Space</footer>
+  </main>
+
+  <script src="../assets/apple-lab.js"></script>
+  <script>
+    (function () {
+      AppleLab.initTheme();
+
+      const CODE = {
+        rbInsert: [
+          "1. 按 BST 规则插入新节点 x，初始染红（RED）",
+          "2. while x != root && color(parent(x)) == RED: // 双红缺陷",
+          "3.   若叔节点 u 为红 (RR-2):",
+          "4.     p, u 染黑; g 染红; x ← g 继续向上检查",
+          "5.   否则叔节点 u 为黑 (RR-1):",
+          "6.     对 g-p-x 执行 3+4 重构（单旋或双旋）",
+          "7.     新局部根染黑，其两孩子染红；调整结束！",
+          "8. 强制 root 染黑（保证性质 2）"
+        ],
+        rbDelete: [
+          "1. 按 BST 规则删除目标（双分支则用中序后继替换）",
+          "2. 若被删节点为红，或替代节点 r 为红：",
+          "3.   将 r 染黑，全树黑高度不变，直接结束！",
+          "4. 否则触发双黑缺陷 (solveDoubleBlack):",
+          "5.   BB-3 (兄 s 为红): 旋转 p，s 染黑 p 染红，化归",
+          "6.   BB-1 (兄黑且有红侄 t): 3+4 重构，新根继承原 p 色",
+          "7.   BB-2 (兄黑且无红侄): s 染红；若 p 红则染黑结束，",
+          "8.        若 p 黑则双黑上移至 p 继续修正"
+        ],
+        bInsert: [
+          "1. 从根向下查找应插入的叶子节点 v",
+          "2. 将新关键码有序插入 v.keys",
+          "3. while v.keys.length == m:       // 上溢 solveOverflow",
+          "4.   s ← floor(m / 2)              // 选取中位数关键码",
+          "5.   将 v 分裂为左节点 [0..s-1] 与右节点 [s+1..m-1]",
+          "6.   将中位键 keys[s] 上升插入父节点 p",
+          "7.   v ← p，继续检查父节点是否上溢"
+        ],
+        bDelete: [
+          "1. 查找目标关键码；若在内部节点，用直接后继替换到叶节点",
+          "2. 从叶节点 v 中移除该关键码",
+          "3. while v != root && v.keys.length < ceil(m/2) - 1: // 下溢",
+          "4.   若左兄弟富余: 父分隔键下移，左兄弟最大键上移（右旋借键）",
+          "5.   else 若右兄弟富余: 父分隔键下移，右兄弟最小键上移（左旋借键）",
+          "6.   else: 将 v、相邻兄弟与父分隔键合并为同一节点（Merge）",
+          "7.   v ← parent(v)，若根变空则由唯一子节点顶替为新根"
+        ]
+      };
+
+      // ================= RED-BLACK TREE ENGINE =================
+      const RED = "R", BLACK = "B";
+
+      function cloneRB(node) {
+        if (!node) return null;
+        return { key: node.key, color: node.color, left: cloneRB(node.left), right: cloneRB(node.right) };
+      }
+
+      function rbInorder(node, out = []) {
+        if (!node) return out;
+        rbInorder(node.left, out);
+        out.push(node.key);
+        rbInorder(node.right, out);
+        return out;
+      }
+
+      function verifyRB(root) {
+        if (!root) return { ok: true, count: 0, bh: 0 };
+        if (root.color !== BLACK) return { ok: false, count: 0, bh: 0, err: "根非黑" };
+        let count = 0, ok = true;
+        function check(n) {
+          if (!n) return 1;
+          count++;
+          if (n.color === RED) {
+            if ((n.left && n.left.color === RED) || (n.right && n.right.color === RED)) ok = false;
+          }
+          const lbh = check(n.left);
+          const rbh = check(n.right);
+          if (lbh !== rbh) ok = false;
+          return lbh + (n.color === BLACK ? 1 : 0);
+        }
+        const bh = check(root) - 1;
+        return { ok, count, bh };
+      }
+
+      class RBTree {
+        constructor() { this.root = null; }
+        colorOf(n) { return n ? n.color : BLACK; }
+        find(key) {
+          let cur = this.root;
+          while (cur) {
+            if (key === cur.key) return cur;
+            cur = key < cur.key ? cur.left : cur.right;
+          }
+          return null;
+        }
+        rotateLeft(x) {
+          const y = x.right;
+          x.right = y.left;
+          if (y.left) y.left.parent = x;
+          y.parent = x.parent;
+          if (!x.parent) this.root = y;
+          else if (x === x.parent.left) x.parent.left = y;
+          else x.parent.right = y;
+          y.left = x;
+          x.parent = y;
+        }
+        rotateRight(x) {
+          const y = x.left;
+          x.left = y.right;
+          if (y.right) y.right.parent = x;
+          y.parent = x.parent;
+          if (!x.parent) this.root = y;
+          else if (x === x.parent.right) x.parent.right = y;
+          else x.parent.left = y;
+          y.right = x;
+          x.parent = y;
+        }
+
+        insertWithTrace(key) {
+          const frames = [];
+          const snap = (phase, title, copy, hl = [], formula = "", codeLine = 0) => {
+            frames.push({
+              treeType: "rb", phase, title, copy, hl, formula,
+              codeType: "rbInsert", codeLine,
+              snapshot: cloneRB(this.root),
+              inorder: rbInorder(this.root),
+              check: verifyRB(this.root)
+            });
+          };
+
+          if (this.find(key)) {
+            snap("已存在", `元素 ${key} 已在红黑树中`, "红黑树不重复插入相同关键码。", [key], "", 0);
+            return { ok: false, summary: `已存在 ${key}`, frames };
+          }
+
+          let y = null, x = this.root;
+          while (x) {
+            y = x;
+            x = key < x.key ? x.left : x.right;
+          }
+          const z = { key, color: RED, left: null, right: null, parent: y };
+          if (!y) this.root = z;
+          else if (key < y.key) y.left = z;
+          else y.right = z;
+
+          snap("BST 插入", `插入新红节点 ${key}`,
+            y ? `按 BST 顺序将 ${key} 作为 ${y.key} 的${key < y.key ? "左" : "右"}孩子插入，初始染红以保持黑高度不变。`
+              : `空树插入根节点 ${key}，即将染黑。`,
+            [key], `new Node(${key}, RED)`, 0);
+
+          let cur = z;
+          let note = "直接插入";
+          while (cur.parent && cur.parent.color === RED) {
+            const p = cur.parent;
+            const g = p.parent;
+            if (!g) break;
+            const isLeft = p === g.left;
+            const u = isLeft ? g.right : g.left;
+
+            if (this.colorOf(u) === RED) {
+              note = "RR-2 叔红变色";
+              snap("发现双红 · RR-2", `双红缺陷（${cur.key} 与父 ${p.key} 同红），叔 ${u.key} 为红`,
+                `属于 RR-2（叔红）：将父 ${p.key}、叔 ${u.key} 染黑，祖父 ${g.key} 染红，相当于 4 阶 B-树节点上溢分裂！`,
+                [cur.key, p.key, u.key, g.key], `RR-2：p(${p.key}), u(${u.key})→黑; g(${g.key})→红`, 3);
+              p.color = BLACK;
+              u.color = BLACK;
+              g.color = RED;
+              cur = g;
+              snap("RR-2 变色完成", `父叔染黑、祖父 ${g.key} 染红`,
+                `局部黑高度不变，继续检查 ${g.key} 与其父节点是否产生新的双红。`,
+                [g.key], `向上检查 g = ${g.key}`, 3);
+            } else {
+              const zigzag = isLeft ? (cur === p.right) : (cur === p.left);
+              const kind = isLeft ? (zigzag ? "LR" : "LL") : (zigzag ? "RL" : "RR");
+              note = `RR-1 (${kind}) 重构`;
+              snap("发现双红 · RR-1", `双红缺陷（${kind} 型），叔节点为黑`,
+                `属于 RR-1（叔黑）：执行 3+4 重构（${zigzag ? "双旋" : "单旋"}），新根染黑、原祖父染红，一次即可全树复衡！`,
+                [cur.key, p.key, g.key], `RR-1 (${kind})：旋转 + 新根染黑`, 5);
+              if (zigzag) {
+                cur = p;
+                if (isLeft) this.rotateLeft(cur);
+                else this.rotateRight(cur);
+              }
+              cur.parent.color = BLACK;
+              g.color = RED;
+              if (isLeft) this.rotateRight(g);
+              else this.rotateLeft(g);
+              snap("RR-1 重构完成", `完成 ${kind} 旋转并重新染色`,
+                `新子树根 ${cur.parent.key} 染黑，其两孩子为红，双红彻底消除！`,
+                [cur.parent.key, g.key], `局部复衡完成`, 6);
+              break;
+            }
+          }
+
+          if (this.root.color === RED) {
+            this.root.color = BLACK;
+            snap("根染黑", `根节点 ${this.root.key} 染黑`,
+              "红黑树性质 2 要求根节点必为黑色，全树黑高度同步 +1。",
+              [this.root.key], `root(${this.root.key}).color = BLACK`, 7);
+          } else {
+            snap("插入完成", `插入 ${key} 完成（${note}）`,
+              "所有红黑性质（根黑、无双红、各路径黑高一致）均已满足。",
+              [key], `插入 ${key} 成功`, 7);
+          }
+
+          return { ok: true, summary: `插入 ${key}（${note}）`, frames };
+        }
+
+        deleteWithTrace(key) {
+          const frames = [];
+          const snap = (phase, title, copy, hl = [], formula = "", codeLine = 0) => {
+            frames.push({
+              treeType: "rb", phase, title, copy, hl, formula,
+              codeType: "rbDelete", codeLine,
+              snapshot: cloneRB(this.root),
+              inorder: rbInorder(this.root),
+              check: verifyRB(this.root)
+            });
+          };
+
+          let z = this.find(key);
+          if (!z) {
+            snap("未找到", `树中不存在元素 ${key}`, "请点击画布中的现有节点或输入已存在的关键码进行删除。", [], "", 0);
+            return { ok: false, summary: `未找到 ${key}`, frames };
+          }
+
+          snap("定位目标", `找到待删除节点 ${key}（${z.color === RED ? "红" : "黑"}）`,
+            z.left && z.right ? `${key} 有左右两个孩子，先寻找中序后继并交换关键码。` : `${key} 至多一个非空孩子，可直接摘除。`,
+            [key], `target = ${key}`, 0);
+
+          if (z.left && z.right) {
+            let succ = z.right;
+            while (succ.left) succ = succ.left;
+            const succKey = succ.key;
+            z.key = succKey;
+            z = succ;
+            snap("后继替换", `用中序后继 ${succKey} 替换 ${key}`,
+              `将双分支删除转化为摘除后继节点位置（${z.color === RED ? "红" : "黑"}节点）。`,
+              [succKey], `swap(${key}, ${succKey})`, 0);
+          }
+
+          const origColor = z.color;
+          const r = z.left || z.right;
+          const p = z.parent;
+          const isLeftChild = p ? (z === p.left) : false;
+
+          // Replace z with r
+          if (!p) this.root = r;
+          else if (isLeftChild) p.left = r;
+          else p.right = r;
+          if (r) r.parent = p;
+
+          let note = "直接删除";
+          if (origColor === RED) {
+            note = "删红直接完成";
+            snap("删除完成", `摘除红节点，黑高度未变`,
+              "删除红节点不会破坏任何红黑性质，无需任何旋转或变色！",
+              r ? [r.key] : [], `被删为红节点 ⇒ 无需修正`, 2);
+            return { ok: true, summary: `删除 ${key}（${note}）`, frames };
+          }
+
+          if (r && r.color === RED) {
+            r.color = BLACK;
+            note = "红替代染黑";
+            snap("红替代染黑", `替代节点 ${r.key} 原为红，直接染黑补足黑高`,
+              `原黑节点被删，但其红孩子 ${r.key} 顶替并染黑后，所有路径黑高度瞬间复原！`,
+              [r.key], `r(${r.key}).color = BLACK`, 2);
+            return { ok: true, summary: `删除 ${key}（${note}）`, frames };
+          }
+
+          // Double black fix
+          let cur = r;
+          let parent = p;
+          let curIsLeft = isLeftChild;
+          note = "双黑修正";
+
+          if (!this.root) {
+            snap("树已清空", `已删除最后一个节点 ${key}`, "当前红黑树为空。", [], "", 2);
+            return { ok: true, summary: `删除 ${key}（清空）`, frames };
+          }
+
+          snap("触发双黑缺陷", "被删节点与替代者均为黑，触发 solveDoubleBlack",
+            `局部路径黑高度少 1，需要向兄弟节点借黑或合并调整。`,
+            parent ? [parent.key] : [], `Double-Black at child of ${parent ? parent.key : "root"}`, 3);
+
+          while (cur !== this.root && this.colorOf(cur) === BLACK && parent) {
+            let s = curIsLeft ? parent.right : parent.left;
+            if (!s) break;
+
+            // BB-3: sibling is RED
+            if (this.colorOf(s) === RED) {
+              note = "BB-3 兄红转黑";
+              snap("BB-3 · 兄为红", `兄弟 ${s.key} 为红，旋转并变色化归`,
+                `将兄弟 ${s.key} 染黑、父 ${parent.key} 染红，并对 ${parent.key} 旋转，使新兄弟变为黑色（转为 BB-1 或 BB-2R）。`,
+                [s.key, parent.key], `BB-3：s(${s.key})→黑, p(${parent.key})→红 + 旋转`, 4);
+              s.color = BLACK;
+              parent.color = RED;
+              if (curIsLeft) this.rotateLeft(parent);
+              else this.rotateRight(parent);
+              s = curIsLeft ? parent.right : parent.left;
+              if (!s) break;
+            }
+
+            const sL = s.left, sR = s.right;
+            // BB-2: sibling black and both nephews black
+            if (this.colorOf(sL) === BLACK && this.colorOf(sR) === BLACK) {
+              const pWasRed = parent.color === RED;
+              note = pWasRed ? "BB-2R 兄黑无红侄" : "BB-2B 双黑上移";
+              snap(pWasRed ? "BB-2R · 父红兄黑无红侄" : "BB-2B · 父黑兄黑无红侄",
+                `兄弟 ${s.key} 为黑且无红孩子`,
+                pWasRed
+                  ? `将兄弟 ${s.key} 染红、父 ${parent.key} 染黑，两边黑高重新相等，修正结束！`
+                  : `将兄弟 ${s.key} 染红，整体子树黑高 -1，双黑缺陷上移至父节点 ${parent.key} 继续修正。`,
+                [s.key, parent.key], pWasRed ? `BB-2R：s(${s.key})→红, p(${parent.key})→黑` : `BB-2B：s(${s.key})→红，双黑上移至 ${parent.key}`, 6);
+              s.color = RED;
+              if (pWasRed) {
+                parent.color = BLACK;
+                cur = this.root;
+                break;
+              } else {
+                cur = parent;
+                parent = cur.parent;
+                curIsLeft = parent ? (cur === parent.left) : false;
+              }
+            } else {
+              // BB-1: sibling black with at least one red nephew
+              note = "BB-1 兄黑有红侄";
+              const farNephew = curIsLeft ? sR : sL;
+              const nearNephew = curIsLeft ? sL : sR;
+              snap("BB-1 · 兄黑且有红侄", `兄弟 ${s.key} 为黑且存在红孩子`,
+                "属于 BB-1：通过 3+4 重构（单旋或双旋）借来红侄补足黑高，新局部根继承原父节点颜色，一次彻底修复！",
+                [s.key, parent.key, ...(farNephew && farNephew.color === RED ? [farNephew.key] : [nearNephew.key])],
+                `BB-1：3+4 重构 + 染色`, 5);
+              if (this.colorOf(farNephew) === BLACK) {
+                if (nearNephew) nearNephew.color = BLACK;
+                s.color = RED;
+                if (curIsLeft) this.rotateRight(s);
+                else this.rotateLeft(s);
+                s = curIsLeft ? parent.right : parent.left;
+              }
+              s.color = parent.color;
+              parent.color = BLACK;
+              if (curIsLeft) {
+                if (s.right) s.right.color = BLACK;
+                this.rotateLeft(parent);
+              } else {
+                if (s.left) s.left.color = BLACK;
+                this.rotateRight(parent);
+              }
+              cur = this.root;
+              break;
+            }
+          }
+
+          if (this.root) this.root.color = BLACK;
+          snap("删除完成", `删除 ${key} 并完成平衡修复（${note}）`,
+            "全树所有红黑性质已完全恢复。",
+            [], `删除 ${key} 成功`, 7);
+
+          return { ok: true, summary: `删除 ${key}（${note}）`, frames };
+        }
+      }
+
+      // ================= B-TREE ENGINE =================
+      function cloneB(node) {
+        if (!node) return null;
+        return { keys: [...node.keys], children: node.children.map(cloneB) };
+      }
+
+      function bInorder(node, out = []) {
+        if (!node) return out;
+        for (let i = 0; i < node.keys.length; i++) {
+          if (node.children[i]) bInorder(node.children[i], out);
+          out.push(node.keys[i]);
+        }
+        if (node.children[node.keys.length]) bInorder(node.children[node.keys.length], out);
+        return out;
+      }
+
+      function verifyB(root, order) {
+        if (!root) return { ok: true, count: 0, height: 0 };
+        const minKeys = Math.ceil(order / 2) - 1;
+        const maxKeys = order - 1;
+        let count = 0, ok = true, leafDepth = null;
+        function check(n, depth, isRoot) {
+          count += n.keys.length;
+          if (n.keys.length > maxKeys) ok = false;
+          if (!isRoot && n.keys.length < minKeys) ok = false;
+          for (let i = 1; i < n.keys.length; i++) if (n.keys[i] <= n.keys[i - 1]) ok = false;
+          if (!n.children.length) {
+            if (leafDepth === null) leafDepth = depth;
+            else if (leafDepth !== depth) ok = false;
+          } else {
+            if (n.children.length !== n.keys.length + 1) ok = false;
+            n.children.forEach(c => check(c, depth + 1, false));
+          }
+        }
+        check(root, 1, true);
+        return { ok, count, height: leafDepth || 0 };
+      }
+
+      class BTree {
+        constructor(order = 4) {
+          this.order = order;
+          this.root = null;
+        }
+        contains(key) {
+          let cur = this.root;
+          while (cur) {
+            let i = 0;
+            while (i < cur.keys.length && key > cur.keys[i]) i++;
+            if (i < cur.keys.length && cur.keys[i] === key) return true;
+            cur = cur.children[i] || null;
+          }
+          return false;
+        }
+
+        insertWithTrace(key) {
+          const frames = [];
+          const snap = (phase, title, copy, hlKeys = [], formula = "", codeLine = 0) => {
+            frames.push({
+              treeType: "btree", order: this.order, phase, title, copy, hlKeys, formula,
+              codeType: "bInsert", codeLine,
+              snapshot: cloneB(this.root),
+              inorder: bInorder(this.root),
+              check: verifyB(this.root, this.order)
+            });
+          };
+
+          if (this.contains(key)) {
+            snap("已存在", `关键码 ${key} 已在 B-树中`, "B-树不重复插入相同关键码。", [key], "", 0);
+            return { ok: false, summary: `已存在 ${key}`, frames };
+          }
+
+          if (!this.root) {
+            this.root = { keys: [key], children: [], parent: null };
+            snap("插入根节点", `空树插入 ${key}`, `创建新的根节点 [${key}]。`, [key], `root = [${key}]`, 1);
+            return { ok: true, summary: `插入 ${key}（新建根）`, frames };
+          }
+
+          // Walk to leaf
+          let v = this.root;
+          while (v.children.length) {
+            let i = 0;
+            while (i < v.keys.length && key > v.keys[i]) i++;
+            v = v.children[i];
+          }
+
+          // Insert sorted into leaf v
+          let pos = 0;
+          while (pos < v.keys.length && key > v.keys[pos]) pos++;
+          v.keys.splice(pos, 0, key);
+
+          snap("叶节点插入", `将 ${key} 有序插入叶节点 [${v.keys.join(" | ")}]`,
+            v.keys.length === this.order
+              ? `该节点关键码数达到 ${this.order}（上限 ${this.order - 1}），触发上溢 solveOverflow！`
+              : `关键码数 ${v.keys.length} ≤ ${this.order - 1}，未发生上溢，插入完成！`,
+            [key], `leaf.keys.length = ${v.keys.length} (上限 ${this.order - 1})`, 1);
+
+          let splitCount = 0;
+          while (v && v.keys.length >= this.order) {
+            splitCount++;
+            const s = Math.floor(this.order / 2);
+            const midKey = v.keys[s];
+            const leftKeys = v.keys.slice(0, s);
+            const rightKeys = v.keys.slice(s + 1);
+            const leftChildren = v.children.length ? v.children.slice(0, s + 1) : [];
+            const rightChildren = v.children.length ? v.children.slice(s + 1) : [];
+
+            const rightNode = { keys: rightKeys, children: rightChildren, parent: v.parent };
+            rightChildren.forEach(c => { c.parent = rightNode; });
+            v.keys = leftKeys;
+            v.children = leftChildren;
+
+            if (!v.parent) {
+              const newRoot = { keys: [midKey], children: [v, rightNode], parent: null };
+              v.parent = newRoot;
+              rightNode.parent = newRoot;
+              this.root = newRoot;
+              snap("根上溢分裂", `中位键 ${midKey} 上升成为新根，树高 +1`,
+                `原节点分裂为 [${leftKeys.join(" | ")}] 与 [${rightKeys.join(" | ")}]，这是 B-树长高的唯一方式！`,
+                [midKey], `s = ⌊${this.order}/2⌋ = ${s}, mid = ${midKey}`, 5);
+              break;
+            } else {
+              const p = v.parent;
+              const idx = p.children.indexOf(v);
+              p.keys.splice(idx, 0, midKey);
+              p.children.splice(idx + 1, 0, rightNode);
+              snap("上溢分裂", `中位键 ${midKey} 上升并入父节点`,
+                `原节点分裂为 [${leftKeys.join(" | ")}] 与 [${rightKeys.join(" | ")}]，继续检查父节点是否上溢。`,
+                [midKey], `分裂 → ${midKey} 上升至父节点`, 5);
+              v = p;
+            }
+          }
+
+          const note = splitCount ? `触发 ${splitCount} 次上溢分裂` : "直接插入";
+          if (splitCount) {
+            snap("插入完成", `插入 ${key} 完成（${note}）`, "所有节点均满足 B-树阶数约束。", [key], `插入 ${key} 成功`, 6);
+          }
+          return { ok: true, summary: `插入 ${key}（${note}）`, frames };
+        }
+
+        deleteWithTrace(key) {
+          const frames = [];
+          const minKeys = Math.ceil(this.order / 2) - 1;
+          const snap = (phase, title, copy, hlKeys = [], formula = "", codeLine = 0) => {
+            frames.push({
+              treeType: "btree", order: this.order, phase, title, copy, hlKeys, formula,
+              codeType: "bDelete", codeLine,
+              snapshot: cloneB(this.root),
+              inorder: bInorder(this.root),
+              check: verifyB(this.root, this.order)
+            });
+          };
+
+          let v = this.root, r = -1;
+          while (v) {
+            let i = 0;
+            while (i < v.keys.length && key > v.keys[i]) i++;
+            if (i < v.keys.length && v.keys[i] === key) { r = i; break; }
+            v = v.children[i] || null;
+          }
+
+          if (!v) {
+            snap("未找到", `B-树中不存在关键码 ${key}`, "请点击画布中的关键码或输入已有整数进行删除。", [], "", 0);
+            return { ok: false, summary: `未找到 ${key}`, frames };
+          }
+
+          if (v.children.length) {
+            let u = v.children[r + 1];
+            while (u.children.length) u = u.children[0];
+            const succKey = u.keys[0];
+            v.keys[r] = succKey;
+            v = u;
+            r = 0;
+            snap("内部节点后继替换", `用直接后继 ${succKey} 替换内部关键码 ${key}`,
+              `将内部节点删除转化为从最底层叶节点移除 ${succKey}。`,
+              [succKey], `replace(${key} → ${succKey})`, 0);
+          }
+
+          v.keys.splice(r, 1);
+          if (v === this.root && v.keys.length === 0) {
+            this.root = null;
+            snap("树已清空", `已删除最后一个关键码 ${key}`, "当前 B-树为空。", [], "", 1);
+            return { ok: true, summary: `删除 ${key}（清空）`, frames };
+          }
+
+          snap("叶节点删除", `从叶节点移除 ${key}`,
+            v !== this.root && v.keys.length < minKeys
+              ? `当前节点仅剩 ${v.keys.length} 个关键码（下限 ${minKeys}），触发下溢 solveUnderflow！`
+              : `剩余关键码数 ${v.keys.length} ≥ ${minKeys}，未发生下溢，删除完成！`,
+            v.keys.length ? [v.keys[0]] : [], `keys.length = ${v.keys.length} (下限 ${minKeys})`, 1);
+
+          let actions = [];
+          while (v && v !== this.root && v.keys.length < minKeys) {
+            const p = v.parent;
+            const idx = p.children.indexOf(v);
+
+            // Try borrow from left sibling
+            if (idx > 0 && p.children[idx - 1].keys.length > minKeys) {
+              const ls = p.children[idx - 1];
+              const borrowed = ls.keys.pop();
+              const sep = p.keys[idx - 1];
+              p.keys[idx - 1] = borrowed;
+              v.keys.unshift(sep);
+              if (ls.children.length) {
+                const movedChild = ls.children.pop();
+                movedChild.parent = v;
+                v.children.unshift(movedChild);
+              }
+              actions.push("左兄弟借键");
+              snap("下溢 · 向左兄弟旋转借键", `父分隔键 ${sep} 下移，左兄弟最大键 ${borrowed} 上升`,
+                "左兄弟有多余关键码，通过一次右旋借键完成修复，不影响更高祖先！",
+                [sep, borrowed], `Borrow-Left: ${borrowed} ↑, ${sep} ↓`, 3);
+              break;
+            }
+
+            // Try borrow from right sibling
+            if (idx < p.children.length - 1 && p.children[idx + 1].keys.length > minKeys) {
+              const rs = p.children[idx + 1];
+              const borrowed = rs.keys.shift();
+              const sep = p.keys[idx];
+              p.keys[idx] = borrowed;
+              v.keys.push(sep);
+              if (rs.children.length) {
+                const movedChild = rs.children.shift();
+                movedChild.parent = v;
+                v.children.push(movedChild);
+              }
+              actions.push("右兄弟借键");
+              snap("下溢 · 向右兄弟旋转借键", `父分隔键 ${sep} 下移，右兄弟最小键 ${borrowed} 上升`,
+                "右兄弟有多余关键码，通过一次左旋借键完成修复，不影响更高祖先！",
+                [sep, borrowed], `Borrow-Right: ${borrowed} ↑, ${sep} ↓`, 4);
+              break;
+            }
+
+            // Merge with left or right sibling
+            if (idx > 0) {
+              const ls = p.children[idx - 1];
+              const sep = p.keys.splice(idx - 1, 1)[0];
+              p.children.splice(idx, 1);
+              ls.keys.push(sep, ...v.keys);
+              v.children.forEach(c => { c.parent = ls; ls.children.push(c); });
+              actions.push("向左合并");
+              snap("下溢 · 与左兄弟合并 (Merge)", `父分隔键 ${sep} 下移，与左兄弟合并为 [${ls.keys.join(" | ")}]`,
+                "左右兄弟均处于下限无法借键，只能将父分隔键拉下并与左兄弟合并，随后检查父节点是否下溢。",
+                [sep], `Merge-Left with sep ${sep}`, 5);
+            } else {
+              const rs = p.children[idx + 1];
+              const sep = p.keys.splice(idx, 1)[0];
+              p.children.splice(idx + 1, 1);
+              v.keys.push(sep, ...rs.keys);
+              rs.children.forEach(c => { c.parent = v; v.children.push(c); });
+              actions.push("向右合并");
+              snap("下溢 · 与右兄弟合并 (Merge)", `父分隔键 ${sep} 下移，与右兄弟合并为 [${v.keys.join(" | ")}]`,
+                "左右兄弟均处于下限无法借键，将父分隔键拉下并与右兄弟合并，随后检查父节点是否下溢。",
+                [sep], `Merge-Right with sep ${sep}`, 5);
+            }
+
+            if (p === this.root && p.keys.length === 0) {
+              this.root = p.children[0];
+              this.root.parent = null;
+              actions.push("树高 -1");
+              snap("根节点坍缩", "原根节点已空，唯一子节点升为新根（树高 -1）",
+                "这是 B-树降低高度的唯一方式，全树所有叶子仍处于同一层！",
+                [this.root.keys[0]], `height ← height - 1`, 6);
+              break;
+            }
+            v = p;
+          }
+
+          const note = actions.length ? actions.join(" → ") : "直接删除";
+          if (actions.length) {
+            snap("删除完成", `删除 ${key} 完成（${note}）`, "所有节点均恢复 B-树阶数约束。", [], `删除 ${key} 成功`, 6);
+          }
+          return { ok: true, summary: `删除 ${key}（${note}）`, frames };
+        }
+      }
+
+      // ================= SVG RENDERERS =================
+      const svg = document.getElementById("treeSvg");
+
+      function renderRBTree(root, hlKeys) {
+        if (!root) {
+          svg.innerHTML = `<text x="380" y="195" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text-2)">当前红黑树为空 — 请在上方输入数据建树或手动插入元素</text>`;
+          return;
+        }
+        const hlSet = new Set(hlKeys || []);
+        const positions = [];
+        let maxD = 0;
+        function assign(n, depth, minX, maxX) {
+          if (!n) return;
+          maxD = Math.max(maxD, depth);
+          const x = (minX + maxX) / 2;
+          positions.push({ node: n, x, depth });
+          assign(n.left, depth + 1, minX, x);
+          assign(n.right, depth + 1, x, maxX);
+        }
+        assign(root, 0, 32, 728);
+
+        const stepY = maxD > 0 ? Math.min(78, 300 / maxD) : 0;
+        const coord = new Map();
+        positions.forEach(p => {
+          p.y = 46 + p.depth * stepY;
+          coord.set(p.node, [p.x, p.y]);
+        });
+
+        let html = "";
+        positions.forEach(({ node, x, y }) => {
+          [node.left, node.right].forEach(ch => {
+            if (!ch) return;
+            const [cx, cy] = coord.get(ch);
+            const { d } = AppleLab.edgePath([x, y], [cx, cy], 0, 20, 20);
+            html += `<path d="${d}" fill="none" stroke="var(--edge-muted)" stroke-width="2.4" stroke-linecap="round"/>`;
+          });
+        });
+
+        positions.forEach(({ node, x, y }) => {
+          const isRed = node.color === RED;
+          const isHl = hlSet.has(node.key);
+          const fill = isRed ? "#ff3b30" : "#1d1d1f";
+          const stroke = isHl ? "var(--orange)" : (isRed ? "#ff6961" : "#636366");
+          html += `
+            <g class="svg-clickable" data-pick="${node.key}" transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
+              ${isHl ? `<circle r="26" fill="none" stroke="var(--orange)" stroke-width="2.5" stroke-dasharray="4 3"/>` : ""}
+              <circle r="19.5" fill="${fill}" stroke="${stroke}" stroke-width="${isHl ? 3.2 : 2.2}"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="13.5" font-weight="700" fill="#ffffff">${node.key}</text>
+            </g>
+          `;
+        });
+        svg.innerHTML = html;
+      }
+
+      function renderBTree(root, order, hlKeys) {
+        if (!root) {
+          svg.innerHTML = `<text x="380" y="195" text-anchor="middle" font-size="15" font-weight="600" fill="var(--text-2)">当前 B-树为空 — 请在上方输入数据建树或手动插入元素</text>`;
+          return;
+        }
+        const hlSet = new Set(hlKeys || []);
+        const levels = [];
+        function collect(n, d) {
+          if (!levels[d]) levels[d] = [];
+          levels[d].push(n);
+          n.children.forEach(c => collect(c, d + 1));
+        }
+        collect(root, 0);
+
+        const maxD = levels.length - 1;
+        const stepY = maxD > 0 ? Math.min(92, 290 / maxD) : 0;
+        const slotW = 36;
+        const boxH = 34;
+
+        // Compute subtree widths bottom-up
+        const widthMap = new Map();
+        function measure(n) {
+          const ownW = Math.max(46, n.keys.length * slotW + 14);
+          if (!n.children.length) {
+            widthMap.set(n, ownW + 16);
+            return ownW + 16;
+          }
+          const sum = n.children.reduce((s, c) => s + measure(c), 0);
+          const total = Math.max(ownW + 16, sum);
+          widthMap.set(n, total);
+          return total;
+        }
+        const totalW = Math.max(760, measure(root) + 40);
+        svg.setAttribute("viewBox", `0 0 ${totalW} 390`);
+
+        const pos = new Map();
+        function place(n, d, leftX, spanW) {
+          const cx = leftX + spanW / 2;
+          const cy = 54 + d * stepY;
+          const boxW = Math.max(46, n.keys.length * slotW + 14);
+          pos.set(n, { cx, cy, boxW });
+          if (n.children.length) {
+            const sum = n.children.reduce((s, c) => s + widthMap.get(c), 0);
+            let curX = leftX + (spanW - sum) / 2;
+            n.children.forEach(c => {
+              const cw = widthMap.get(c);
+              place(c, d + 1, curX, cw);
+              curX += cw;
+            });
+          }
+        }
+        place(root, 0, 20, totalW - 40);
+
+        let html = "";
+        // Edges
+        pos.forEach((p, n) => {
+          n.children.forEach((c, i) => {
+            const cp = pos.get(c);
+            const sx = p.cx - p.boxW / 2 + 7 + i * slotW;
+            const sy = p.cy + boxH / 2;
+            html += `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${cp.cx.toFixed(1)} ${(cp.cy - boxH / 2).toFixed(1)}" fill="none" stroke="var(--edge-muted)" stroke-width="2" stroke-linecap="round"/>`;
+          });
+        });
+
+        // Nodes
+        const minKeys = Math.ceil(order / 2) - 1;
+        pos.forEach((p, n) => {
+          const isOverflow = n.keys.length >= order;
+          const isUnderflow = n !== root && n.keys.length < minKeys;
+          const border = isOverflow ? "var(--red)" : isUnderflow ? "var(--orange)" : "var(--accent)";
+          const bg = isOverflow ? "var(--red-soft)" : isUnderflow ? "var(--orange-soft)" : "var(--surface)";
+          const x0 = p.cx - p.boxW / 2;
+          const y0 = p.cy - boxH / 2;
+
+          html += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${p.boxW}" height="${boxH}" rx="11" fill="var(--surface)"/>`;
+          html += `<rect x="${x0.toFixed(1)}" y="${y0.toFixed(1)}" width="${p.boxW}" height="${boxH}" rx="11" fill="${bg}" stroke="${border}" stroke-width="${isOverflow || isUnderflow ? 2.8 : 2}"/>`;
+
+          n.keys.forEach((k, i) => {
+            const kx = x0 + 7 + i * slotW + slotW / 2;
+            const isHl = hlSet.has(k);
+            if (i > 0) {
+              const divX = x0 + 7 + i * slotW;
+              html += `<line x1="${divX}" y1="${y0 + 6}" x2="${divX}" y2="${y0 + boxH - 6}" stroke="var(--border-strong)" stroke-width="1"/>`;
+            }
+            if (isHl) {
+              html += `<rect x="${(kx - 15).toFixed(1)}" y="${(y0 + 4).toFixed(1)}" width="30" height="${boxH - 8}" rx="7" fill="var(--orange-soft)"/>`;
+            }
+            html += `<text class="svg-clickable" data-pick="${k}" x="${kx.toFixed(1)}" y="${p.cy.toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" fill="${isHl ? "var(--orange)" : "var(--text)"}">${k}</text>`;
+          });
+        });
+        svg.innerHTML = html;
+      }
+
+      // ================= APP STATE & CONTROLS =================
+      let treeMode = "rb";
+      let bOrder = 4;
+      let rbTree = new RBTree();
+      let bTree = new BTree(bOrder);
+      let logs = [];
+
+      const batchInput = document.getElementById("batchInput");
+      const valInput = document.getElementById("valInput");
+      const presetSelect = document.getElementById("presetSelect");
+      const orderSelect = document.getElementById("orderSelect");
+      const orderWrap = document.getElementById("orderWrap");
+      const speedSelect = document.getElementById("speedSelect");
+
+      function addLog(action, detail, ok = true) {
+        logs.unshift({ action, detail, ok, time: new Date().toLocaleTimeString("zh-CN", { hour12: false }) });
+        if (logs.length > 18) logs.pop();
+        const rows = logs.map((l, i) => `
+          <tr class="${i === 0 ? (l.ok ? "hl-done" : "hl-bad") : ""}">
+            <td><strong>${l.action}</strong></td>
+            <td>${l.detail}</td>
+            <td style="color:var(--text-3)">${l.time}</td>
+          </tr>
+        `).join("");
+        document.getElementById("logTable").innerHTML = rows
+          ? `<table><thead><tr><th>操作</th><th>平衡处理结果</th><th>时间</th></tr></thead><tbody>${rows}</tbody></table>`
+          : `<div style="padding:12px;color:var(--text-2);font-size:0.82rem;">暂无操作记录</div>`;
+      }
+
+      function renderFrame(frame) {
+        if (frame.treeType === "rb") {
+          svg.setAttribute("viewBox", "0 0 760 390");
+          renderRBTree(frame.snapshot, frame.hl);
+          document.getElementById("stageTitle").textContent = "红黑树（Red-Black Tree）交互画布";
+          document.getElementById("stageMeta").textContent = `节点数 ${frame.check.count} · 黑高 ${frame.check.bh}`;
+          document.getElementById("inspBadge").textContent = "红黑树模式";
+          document.getElementById("legendBar").innerHTML = `
+            <span class="legend-item"><span class="dot" style="background:#ff3b30"></span>红节点 (RED)</span>
+            <span class="legend-item"><span class="dot" style="background:#1d1d1f;border:1px solid #636366"></span>黑节点 (BLACK)</span>
+            <span class="legend-item"><span class="dot" style="background:var(--orange)"></span>当前焦点 / 修正节点</span>
+          `;
+          document.getElementById("m1Label").textContent = "节点总数";
+          document.getElementById("m1Val").textContent = frame.check.count;
+          document.getElementById("m2Label").textContent = "黑高度 (bh)";
+          document.getElementById("m2Val").textContent = frame.check.bh;
+          document.getElementById("m3Val").textContent = frame.check.ok ? "✓ 红黑合法" : "调整中…";
+        } else {
+          renderBTree(frame.snapshot, frame.order, frame.hlKeys);
+          const minK = Math.ceil(frame.order / 2) - 1;
+          document.getElementById("stageTitle").textContent = `${frame.order} 阶 B-树交互画布`;
+          document.getElementById("stageMeta").textContent = `每节点关键码 [${minK}, ${frame.order - 1}]`;
+          document.getElementById("inspBadge").textContent = `${frame.order} 阶 B-树`;
+          document.getElementById("legendBar").innerHTML = `
+            <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>合法节点</span>
+            <span class="legend-item"><span class="dot" style="background:var(--red)"></span>上溢待分裂 (= m)</span>
+            <span class="legend-item"><span class="dot" style="background:var(--orange)"></span>下溢 / 焦点关键码</span>
+          `;
+          document.getElementById("m1Label").textContent = "关键码总数";
+          document.getElementById("m1Val").textContent = frame.check.count;
+          document.getElementById("m2Label").textContent = "B-树高度";
+          document.getElementById("m2Val").textContent = frame.check.height;
+          document.getElementById("m3Val").textContent = frame.check.ok ? "✓ 阶数合法" : "调整中…";
+        }
+
+        document.getElementById("stepPhase").textContent = frame.phase;
+        document.getElementById("stepTitle").textContent = frame.title;
+        document.getElementById("stepCopy").textContent = frame.copy;
+        const fEl = document.getElementById("stepFormula");
+        if (frame.formula) { fEl.textContent = frame.formula; fEl.hidden = false; }
+        else { fEl.hidden = true; }
+
+        document.getElementById("inorderStrip").innerHTML = frame.inorder.length
+          ? frame.inorder.map(k => `<span class="chip">${k}</span>`).join("")
+          : `<span class="sub-label">当前为空树</span>`;
+
+        AppleLab.renderCode(document.getElementById("codeBox"), CODE[frame.codeType], frame.codeLine);
+      }
+
+      const player = AppleLab.createPlayer({
+        slider: document.getElementById("progressSlider"),
+        counter: document.getElementById("stepCounter"),
+        btnReset: document.getElementById("btnReset"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnNext: document.getElementById("btnNext"),
+        btnPlay: document.getElementById("btnPlay"),
+        speedSelect,
+        onRender: renderFrame
+      });
+
+      function parseNums(str) {
+        return (str || "")
+          .split(/[\s,，;；]+/)
+          .map(s => Number(s.trim()))
+          .filter(n => Number.isInteger(n));
+      }
+
+      function loadBatch() {
+        const nums = parseNums(batchInput.value);
+        logs = [];
+        if (treeMode === "rb") {
+          rbTree = new RBTree();
+          let lastRes = null;
+          nums.forEach(n => { lastRes = rbTree.insertWithTrace(n); });
+          addLog("批量建树", `已载入 ${nums.length} 个元素（红黑树）`);
+          player.setFrames([{
+            treeType: "rb",
+            phase: "批量建树完成",
+            title: `已根据输入序列构建红黑树（共 ${verifyRB(rbTree.root).count} 节点）`,
+            copy: "现在可以在上方输入任意整数点击「＋ 插入元素」或「－ 删除元素」，逐步观察双红/双黑修正全过程！",
+            hl: [], formula: "", codeType: "rbInsert", codeLine: 7,
+            snapshot: cloneRB(rbTree.root),
+            inorder: rbInorder(rbTree.root),
+            check: verifyRB(rbTree.root)
+          }]);
+        } else {
+          bTree = new BTree(bOrder);
+          nums.forEach(n => { bTree.insertWithTrace(n); });
+          addLog("批量建树", `已载入 ${nums.length} 个元素（${bOrder} 阶 B-树）`);
+          player.setFrames([{
+            treeType: "btree", order: bOrder,
+            phase: "批量建树完成",
+            title: `已构建 ${bOrder} 阶 B-树（共 ${verifyB(bTree.root, bOrder).count} 关键码）`,
+            copy: "现在可以手动插入元素观察上溢分裂，或点击任意关键码后点「－ 删除元素」观察下溢借键与合并！",
+            hlKeys: [], formula: "", codeType: "bInsert", codeLine: 6,
+            snapshot: cloneB(bTree.root),
+            inorder: bInorder(bTree.root),
+            check: verifyB(bTree.root, bOrder)
+          }]);
+        }
+      }
+
+      function handleInsert(val) {
+        if (!Number.isInteger(val)) return;
+        const res = treeMode === "rb" ? rbTree.insertWithTrace(val) : bTree.insertWithTrace(val);
+        addLog(`插入 ${val}`, res.summary, res.ok);
+        player.setFrames(res.frames, 0);
+      }
+
+      function handleDelete(val) {
+        if (!Number.isInteger(val)) return;
+        const res = treeMode === "rb" ? rbTree.deleteWithTrace(val) : bTree.deleteWithTrace(val);
+        addLog(`删除 ${val}`, res.summary, res.ok);
+        player.setFrames(res.frames, 0);
+      }
+
+      // Click on any node/key in SVG to populate valInput
+      svg.addEventListener("click", (e) => {
+        const target = e.target.closest("[data-pick]");
+        if (target) {
+          valInput.value = target.dataset.pick;
+          valInput.focus();
+        }
+      });
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          treeMode = btn.dataset.tree;
+          orderWrap.style.display = treeMode === "btree" ? "inline-flex" : "none";
+          loadBatch();
+        });
+      });
+
+      presetSelect.addEventListener("change", () => { batchInput.value = presetSelect.value; loadBatch(); });
+      orderSelect.addEventListener("change", () => { bOrder = Number(orderSelect.value); loadBatch(); });
+      document.getElementById("btnBatch").addEventListener("click", loadBatch);
+      document.getElementById("btnInsert").addEventListener("click", () => handleInsert(Number(valInput.value)));
+      document.getElementById("btnDelete").addEventListener("click", () => handleDelete(Number(valInput.value)));
+      document.getElementById("btnRandom").addEventListener("click", () => {
+        const existing = new Set(treeMode === "rb" ? rbInorder(rbTree.root) : bInorder(bTree.root));
+        let candidate = Math.floor(Math.random() * 98) + 1;
+        for (let t = 0; t < 50 && existing.has(candidate); t++) candidate = Math.floor(Math.random() * 98) + 1;
+        valInput.value = candidate;
+        handleInsert(candidate);
+      });
+      document.getElementById("btnClear").addEventListener("click", () => {
+        batchInput.value = "";
+        loadBatch();
+      });
+
+      loadBatch();
+    })();
+  </script>
+</body>
+</html>
