@@ -2,6 +2,18 @@
 // 新增可视化页面时，将条目追加到数组顶部（最新优先）即可自动在主页展示。
 window.VIZ_CATALOG = [
   {
+    id: "rb-b-tree-playground",
+    title: "红黑树与 B-树手动增删实验室",
+    week: "第11周",
+    category: "高级数据结构",
+    algorithms: ["红黑树", "B-树 (3/4/5阶)", "双红/双黑修正", "上溢分裂/下溢合并"],
+    tags: ["高级搜索树", "手动实践", "RR-1/RR-2", "BB-1/2/3", "solveOverflow"],
+    summary: "支持自定义批量数据建树与手动插入、删除任意元素，单步演练红黑树双红/双黑修正与 m 阶 B-树的上溢分裂、旋转借键与下溢合并。",
+    file: "./visualizations/rb-b-tree-playground.html",
+    source: "第11周-高级搜索树2-B-树.pdf",
+    updatedAt: "2026-12-02"
+  },
+  {
     id: "avl-rotation-34",
     title: "AVL 失衡判定与 3+4 重构",
     week: "第09周",
