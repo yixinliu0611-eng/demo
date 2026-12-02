@@ -2,6 +2,18 @@
 // 新增可视化页面时，将条目追加到数组顶部（最新优先）即可自动在主页展示。
 window.VIZ_CATALOG = [
   {
+    id: "avl-rotation-34",
+    title: "AVL 失衡判定与 3+4 重构",
+    week: "第09周",
+    category: "树与二叉树",
+    algorithms: ["LL / RR 单旋", "LR / RL 双旋", "3+4 重构"],
+    tags: ["AVL 树", "平衡因子", "zig / zag", "connect34", "课件第49页原题"],
+    summary: "基于《第09周-二叉搜索树》课件，可视化讲解如何通过 g→p→v 方向秒判单双旋及类型，演示统一 3+4 重构与第 49 页删除 27 思考题实战。",
+    file: "./visualizations/avl-rotation-34.html",
+    source: "第09周-二叉搜索树.pdf",
+    updatedAt: "2026-12-02"
+  },
+  {
     id: "mst-algorithms",
     title: "最小生成树（MST）多算法对比",
     week: "第09周",
