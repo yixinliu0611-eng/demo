@@ -89,9 +89,16 @@ window.AppleLab = (function () {
     return { setFrames, stop, render };
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
   function renderCode(container, lines, activeLine) {
     container.innerHTML = lines.map((line, i) =>
-      `<div class="code-line${i === activeLine ? " hl" : ""}">${line}</div>`
+      `<div class="code-line${i === activeLine ? " hl" : ""}">${escapeHtml(line)}</div>`
     ).join("");
   }
 
