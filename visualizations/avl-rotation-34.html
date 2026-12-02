@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVL 失衡判定与 3+4 重构 · 算法可视化库</title>
+  <link rel="stylesheet" href="../assets/apple-lab.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back-link" href="../index.html">‹ 知识库</a>
+      <span class="top-title">AVL 失衡判定与 3+4 重构</span>
+      <button id="themeToggle" class="theme-btn" type="button">◐ 深色外观</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="lab-hero">
+      <span class="eyebrow">第 09 周 · 树与二叉树 · 平衡二叉搜索树（AVL）</span>
+      <h1>AVL 单双旋判定与 3+4 重构</h1>
+      <p>从最低失衡祖先 <code>g</code> 出发沿更高子树找到 <code>p</code>、<code>v</code>：通过 <code>g → p → v</code> 是<strong>同侧直线</strong>还是<strong>异侧折线</strong>秒判单旋/双旋类型，并统一用 <strong>(3+4)-重构</strong> 一步复衡。</p>
+    </section>
+
+    <nav class="mode-bar" aria-label="选择失衡类型或课件例题">
+      <button class="mode-btn active" type="button" data-mode="LL">
+        <strong>LL 型 · 单旋（zig-zig）</strong>
+        <span>左 → 左（同侧）· 一次右旋 zig(g)</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="RR">
+        <strong>RR 型 · 单旋（zag-zag）</strong>
+        <span>右 → 右（同侧）· 一次左旋 zag(g)</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="LR">
+        <strong>LR 型 · 双旋（zig-zag）</strong>
+        <span>左 → 右（异侧）· 先 zag(p) 再 zig(g)</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="RL">
+        <strong>RL 型 · 双旋（zag-zig）</strong>
+        <span>右 → 左（异侧）· 先 zig(p) 再 zag(g)</span>
+      </button>
+      <button class="mode-btn" type="button" data-mode="slide49">
+        <strong>课件原题：删除 27</strong>
+        <span>第 49 页思考题 · RL 双旋实战</span>
+      </button>
+    </nav>
+
+    <section class="control-dock">
+      <label>当前演示视角
+        <select id="modeSelect">
+          <option value="LL">LL 型（左-左单旋 · zig-zig）</option>
+          <option value="RR">RR 型（右-右单旋 · zag-zag）</option>
+          <option value="LR">LR 型（左-右双旋 · zig-zag）</option>
+          <option value="RL">RL 型（右-左双旋 · zag-zig）</option>
+          <option value="slide49">课件第 49 页原题（删除节点 27）</option>
+        </select>
+      </label>
+      <label>播放速度
+        <select id="speedSelect">
+          <option value="1800">0.5x 慢速</option>
+          <option value="1200" selected>1x 标准</option>
+          <option value="600">2x 快速</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="studio">
+      <div class="card">
+        <div class="card-head">
+          <h2 id="stageTitle">LL 型 · 单旋与 3+4 重构</h2>
+          <span class="sub-label" id="stageSub"></span>
+        </div>
+
+        <div class="stage-frame">
+          <svg id="avlSvg" viewBox="0 0 700 370" role="img" aria-label="AVL 旋转与 3+4 重构画布"></svg>
+        </div>
+
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--red)"></span>失衡祖先 g</span>
+          <span class="legend-item"><span class="dot" style="background:var(--orange)"></span>子代 p / 孙代 v</span>
+          <span class="legend-item"><span class="dot" style="background:var(--green)"></span>新子树根 b（重构完成）</span>
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>四棵子树 T0 ~ T3</span>
+        </div>
+
+        <div class="metrics">
+          <div class="metric"><span>旋转类别</span><strong id="mKind">单旋</strong></div>
+          <div class="metric"><span>失衡类型</span><strong id="mType">LL (zig-zig)</strong></div>
+          <div class="metric"><span>旋转操作</span><strong id="mOps">zig(g)</strong></div>
+        </div>
+
+        <div class="narration" aria-live="polite">
+          <span class="phase-badge" id="stepPhase">步骤 1</span>
+          <h3 id="stepTitle">定位最低失衡祖先 g</h3>
+          <p id="stepCopy"></p>
+          <div class="formula-pill" id="stepFormula" hidden></div>
+        </div>
+
+        <div class="transport">
+          <div class="timeline">
+            <span>进度</span>
+            <input id="progressSlider" type="range" min="0" max="0" value="0">
+            <span id="stepCounter">1 / 1</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn" id="btnReset" type="button">↺ 重置</button>
+            <button class="btn" id="btnPrev" type="button">‹ 上一步</button>
+            <button class="btn" id="btnNext" type="button">下一步 ›</button>
+            <button class="btn primary" id="btnPlay" type="button">▶ 自动播放</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>3+4 映射表与判定依据</h2>
+          <span class="sub-label" id="inspBadge">中序保持不变</span>
+        </div>
+
+        <p class="section-label">中序遍历不变量（左右不乱）</p>
+        <div class="chip-strip" id="inorderStrip"></div>
+
+        <div class="table-shell" id="mapTable"></div>
+
+        <p class="section-label">同步 rotateAt / connect34 代码</p>
+        <div class="code-window" id="codeBox"></div>
+      </div>
+    </section>
+
+    <section class="card summary-card">
+      <h2>一表秒判：AVL 失衡是单旋还是双旋？属于哪种类型？</h2>
+      <div class="scroll-x">
+        <table>
+          <thead>
+            <tr>
+              <th>失衡类型</th>
+              <th><code>g → p</code> 方向</th>
+              <th><code>p → v</code> 方向</th>
+              <th>几何形状</th>
+              <th>单旋 / 双旋</th>
+              <th>传统旋转步骤</th>
+              <th><code>connect34(a, b, c, T0..T3)</code> 参数</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>LL 型（zig-zig）</strong></td>
+              <td>左（L）</td>
+              <td>左（L）</td>
+              <td>左倾直线（同侧）</td>
+              <td><span class="pill-tag green">单旋</span></td>
+              <td><code>zig(g)</code>（右旋 g）</td>
+              <td><code>(v, p, g, v.lc, v.rc, p.rc, g.rc)</code></td>
+            </tr>
+            <tr>
+              <td><strong>RR 型（zag-zag）</strong></td>
+              <td>右（R）</td>
+              <td>右（R）</td>
+              <td>右倾直线（同侧）</td>
+              <td><span class="pill-tag green">单旋</span></td>
+              <td><code>zag(g)</code>（左旋 g）</td>
+              <td><code>(g, p, v, g.lc, p.lc, v.lc, v.rc)</code></td>
+            </tr>
+            <tr>
+              <td><strong>LR 型（zig-zag）</strong></td>
+              <td>左（L）</td>
+              <td>右（R）</td>
+              <td>左-右折线（异侧）</td>
+              <td><span class="pill-tag orange">双旋</span></td>
+              <td>先 <code>zag(p)</code> 再 <code>zig(g)</code></td>
+              <td><code>(p, v, g, p.lc, v.lc, v.rc, g.rc)</code></td>
+            </tr>
+            <tr>
+              <td><strong>RL 型（zag-zig）</strong></td>
+              <td>右（R）</td>
+              <td>左（L）</td>
+              <td>右-左折线（异侧）</td>
+              <td><span class="pill-tag orange">双旋</span></td>
+              <td>先 <code>zig(p)</code> 再 <code>zag(g)</code></td>
+              <td><code>(g, v, p, g.lc, v.lc, v.rc, p.rc)</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="insight-grid">
+        <div class="insight">
+          <strong>口诀：三步秒判单双旋与类型</strong>
+          ① 从新插入/删除点向上找<strong>最低失衡祖先 <code>g</code></strong>（<code>|balFac(g)| = 2</code>）；② 连续两次走向更高孩子得到 <code>p = tallerChild(g)</code>、<code>v = tallerChild(p)</code>（若删除时 <code>p</code> 的两孩子等高，取与 <code>p</code> 同侧者优先做单旋）；③ 看两步方向：<strong>同侧（LL / RR）必单旋，异侧（LR / RL）必双旋</strong>。
+        </div>
+        <div class="insight">
+          <strong>为什么 3+4 重构比记旋转方向更不易错？</strong>
+          无论单旋还是双旋，局部都只涉及 3 个节点（<code>g, p, v</code>）和 4 棵子树。直接把 3 个节点按<strong>中序从小到大</strong>排为 <code>a &lt; b &lt; c</code>，4 棵子树从左到右排为 <code>T0, T1, T2, T3</code>，让中间值 <strong><code>b</code> 做新根</strong>、<code>a, c</code> 做左右孩子并依次挂接 <code>T0..T3</code>，一步到位且绝对不会破坏 BST 顺序性！
+        </div>
+      </div>
+    </section>
+
+    <footer>参考课件《第09周-二叉搜索树.pdf》第 33–49 页（含第 49 页课堂思考题原题） · 键盘快捷键：← 上一步 / → 下一步 / Space 播放暂停</footer>
+  </main>
+
+  <script src="../assets/apple-lab.js"></script>
+  <script>
+    (function () {
+      AppleLab.initTheme();
+
+      const CODE_ROTATE = [
+        "BinNodePosi<T> rotateAt(BinNodePosi<T> v) {",
+        "  BinNodePosi<T> p = v->parent, g = p->parent;",
+        "  if (IsLChild(*p)) {                    // g→p 为 L (zig)",
+        "    if (IsLChild(*v))                    // LL (zig-zig) 单旋",
+        "      return connect34(v, p, g, v->lc, v->rc, p->rc, g->rc);",
+        "    else                                 // LR (zig-zag) 双旋",
+        "      return connect34(p, v, g, p->lc, v->lc, v->rc, g->rc);",
+        "  } else {                               // g→p 为 R (zag)",
+        "    if (IsRChild(*v))                    // RR (zag-zag) 单旋",
+        "      return connect34(g, p, v, g->lc, p->lc, v->lc, v->rc);",
+        "    else                                 // RL (zag-zig) 双旋",
+        "      return connect34(g, v, p, g->lc, v->lc, v->rc, p->rc);",
+        "  }",
+        "}"
+      ];
+
+      const CODE_CONNECT34 = [
+        "BinNodePosi<T> connect34(a, b, c, T0, T1, T2, T3) {",
+        "  a->lc = T0; if (T0) T0->parent = a;",
+        "  a->rc = T1; if (T1) T1->parent = a;",
+        "  c->lc = T2; if (T2) T2->parent = c;",
+        "  c->rc = T3; if (T3) T3->parent = c;",
+        "  b->lc = a; a->parent = b;  b->rc = c; c->parent = b;",
+        "  updateHeight(a); updateHeight(c); updateHeight(b);",
+        "  return b; // 返回新子树根 b，向上接入原父节点",
+        "}"
+      ];
+
+      function buildCaseFrames(kind) {
+        const metaMap = {
+          LL: {
+            title: "LL 型 · 单旋（zig-zig）与 3+4 重构",
+            kindLabel: "单旋（1 次）",
+            typeLabel: "LL (zig-zig)",
+            opsLabel: "zig(g) 右旋",
+            abc: { a: "v", b: "p", c: "g" },
+            ts: ["T0 (v.lc)", "T1 (v.rc)", "T2 (p.rc)", "T3 (g.rc)"],
+            inorder: ["T0", "v(a)", "T1", "p(b)", "T2", "g(c)", "T3"],
+            codeLine: 4
+          },
+          RR: {
+            title: "RR 型 · 单旋（zag-zag）与 3+4 重构",
+            kindLabel: "单旋（1 次）",
+            typeLabel: "RR (zag-zag)",
+            opsLabel: "zag(g) 左旋",
+            abc: { a: "g", b: "p", c: "v" },
+            ts: ["T0 (g.lc)", "T1 (p.lc)", "T2 (v.lc)", "T3 (v.rc)"],
+            inorder: ["T0", "g(a)", "T1", "p(b)", "T2", "v(c)", "T3"],
+            codeLine: 9
+          },
+          LR: {
+            title: "LR 型 · 双旋（zig-zag）与 3+4 重构",
+            kindLabel: "双旋（2 次）",
+            typeLabel: "LR (zig-zag)",
+            opsLabel: "zag(p) → zig(g)",
+            abc: { a: "p", b: "v", c: "g" },
+            ts: ["T0 (p.lc)", "T1 (v.lc)", "T2 (v.rc)", "T3 (g.rc)"],
+            inorder: ["T0", "p(a)", "T1", "v(b)", "T2", "g(c)", "T3"],
+            codeLine: 6
+          },
+          RL: {
+            title: "RL 型 · 双旋（zag-zig）与 3+4 重构",
+            kindLabel: "双旋（2 次）",
+            typeLabel: "RL (zag-zig)",
+            opsLabel: "zig(p) → zag(g)",
+            abc: { a: "g", b: "v", c: "p" },
+            ts: ["T0 (g.lc)", "T1 (v.lc)", "T2 (v.rc)", "T3 (p.rc)"],
+            inorder: ["T0", "g(a)", "T1", "v(b)", "T2", "p(c)", "T3"],
+            codeLine: 11
+          }
+        };
+
+        const m = metaMap[kind];
+
+        // Node & subtree layouts for each geometry
+        const layouts = {
+          LL: {
+            nodes: [
+              { id: "g", role: "g", label: "g", sub: "bal = +2", x: 470, y: 66, tone: "red" },
+              { id: "p", role: "p", label: "p", sub: "taller(g)", x: 330, y: 146, tone: "orange" },
+              { id: "v", role: "v", label: "v", sub: "taller(p)", x: 205, y: 226, tone: "orange" }
+            ],
+            edges: [["g", "p", "L"], ["p", "v", "L"]],
+            subtrees: [
+              { id: "T0", label: "T0", parent: "v", x: 135, y: 315, h: 48, tall: true },
+              { id: "T1", label: "T1", parent: "v", x: 265, y: 315, h: 48, tall: false },
+              { id: "T2", label: "T2", parent: "p", x: 405, y: 262, h: 48, tall: false },
+              { id: "T3", label: "T3", parent: "g", x: 560, y: 200, h: 48, tall: false }
+            ]
+          },
+          RR: {
+            nodes: [
+              { id: "g", role: "g", label: "g", sub: "bal = -2", x: 230, y: 66, tone: "red" },
+              { id: "p", role: "p", label: "p", sub: "taller(g)", x: 370, y: 146, tone: "orange" },
+              { id: "v", role: "v", label: "v", sub: "taller(p)", x: 495, y: 226, tone: "orange" }
+            ],
+            edges: [["g", "p", "R"], ["p", "v", "R"]],
+            subtrees: [
+              { id: "T0", label: "T0", parent: "g", x: 140, y: 200, h: 48, tall: false },
+              { id: "T1", label: "T1", parent: "p", x: 295, y: 262, h: 48, tall: false },
+              { id: "T2", label: "T2", parent: "v", x: 435, y: 315, h: 48, tall: false },
+              { id: "T3", label: "T3", parent: "v", x: 565, y: 315, h: 48, tall: true }
+            ]
+          },
+          LR: {
+            nodes: [
+              { id: "g", role: "g", label: "g", sub: "bal = +2", x: 465, y: 66, tone: "red" },
+              { id: "p", role: "p", label: "p", sub: "taller(g)", x: 245, y: 146, tone: "orange" },
+              { id: "v", role: "v", label: "v", sub: "taller(p)", x: 365, y: 226, tone: "orange" }
+            ],
+            edges: [["g", "p", "L"], ["p", "v", "R"]],
+            subtrees: [
+              { id: "T0", label: "T0", parent: "p", x: 155, y: 262, h: 48, tall: false },
+              { id: "T1", label: "T1", parent: "v", x: 300, y: 315, h: 48, tall: true },
+              { id: "T2", label: "T2", parent: "v", x: 430, y: 315, h: 48, tall: false },
+              { id: "T3", label: "T3", parent: "g", x: 565, y: 200, h: 48, tall: false }
+            ]
+          },
+          RL: {
+            nodes: [
+              { id: "g", role: "g", label: "g", sub: "bal = -2", x: 235, y: 66, tone: "red" },
+              { id: "p", role: "p", label: "p", sub: "taller(g)", x: 455, y: 146, tone: "orange" },
+              { id: "v", role: "v", label: "v", sub: "taller(p)", x: 335, y: 226, tone: "orange" }
+            ],
+            edges: [["g", "p", "R"], ["p", "v", "L"]],
+            subtrees: [
+              { id: "T0", label: "T0", parent: "g", x: 135, y: 200, h: 48, tall: false },
+              { id: "T1", label: "T1", parent: "v", x: 270, y: 315, h: 48, tall: true },
+              { id: "T2", label: "T2", parent: "v", x: 400, y: 315, h: 48, tall: false },
+              { id: "T3", label: "T3", parent: "p", x: 545, y: 262, h: 48, tall: false }
+            ]
+          }
+        };
+
+        // Intermediate straightened layout for double rotations (LR -> LL, RL -> RR)
+        const midLayouts = {
+          LR: {
+            nodes: [
+              { id: "g", role: "g", label: "g", sub: "待右旋", x: 470, y: 66, tone: "red" },
+              { id: "v", role: "v", label: "v", sub: "上提", x: 330, y: 146, tone: "green" },
+              { id: "p", role: "p", label: "p", sub: "下沉", x: 205, y: 226, tone: "orange" }
+            ],
+            edges: [["g", "v", "L"], ["v", "p", "L"]],
+            subtrees: [
+              { id: "T0", label: "T0", parent: "p", x: 135, y: 315, h: 48, tall: false },
+              { id: "T1", label: "T1", parent: "p", x: 265, y: 315, h: 48, tall: true },
+              { id: "T2", label: "T2", parent: "v", x: 405, y: 262, h: 48, tall: false },
+              { id: "T3", label: "T3", parent: "g", x: 560, y: 200, h: 48, tall: false }
+            ]
+          },
+          RL: {
+            nodes: [
+              { id: "g", role: "g", label: "g", sub: "待左旋", x: 230, y: 66, tone: "red" },
+              { id: "v", role: "v", label: "v", sub: "上提", x: 370, y: 146, tone: "green" },
+              { id: "p", role: "p", label: "p", sub: "下沉", x: 495, y: 226, tone: "orange" }
+            ],
+            edges: [["g", "v", "R"], ["v", "p", "R"]],
+            subtrees: [
+              { id: "T0", label: "T0", parent: "g", x: 140, y: 200, h: 48, tall: false },
+              { id: "T1", label: "T1", parent: "v", x: 295, y: 262, h: 48, tall: true },
+              { id: "T2", label: "T2", parent: "p", x: 435, y: 315, h: 48, tall: false },
+              { id: "T3", label: "T3", parent: "p", x: 565, y: 315, h: 48, tall: false }
+            ]
+          }
+        };
+
+        // Unified 3+4 final balanced layout
+        const finalLayout = {
+          nodes: [
+            { id: "b", role: m.abc.b, label: `${m.abc.b}`, sub: "新根 b · bal=0", x: 350, y: 76, tone: "green" },
+            { id: "a", role: m.abc.a, label: `${m.abc.a}`, sub: "左子 a", x: 195, y: 174, tone: "accent" },
+            { id: "c", role: m.abc.c, label: `${m.abc.c}`, sub: "右子 c", x: 505, y: 174, tone: "accent" }
+          ],
+          edges: [["b", "a", "L"], ["b", "c", "R"]],
+          subtrees: [
+            { id: "T0", label: "T0", parent: "a", x: 115, y: 292, h: 52, tall: kind === "LL" },
+            { id: "T1", label: "T1", parent: "a", x: 275, y: 292, h: 52, tall: kind === "LR" || kind === "RL" },
+            { id: "T2", label: "T2", parent: "c", x: 425, y: 292, h: 52, tall: false },
+            { id: "T3", label: "T3", parent: "c", x: 585, y: 292, h: 52, tall: kind === "RR" }
+          ]
+        };
+
+        const isDouble = kind === "LR" || kind === "RL";
+        const frames = [
+          {
+            meta: m,
+            phase: "步骤 1 · 找祖孙三代",
+            title: "定位最低失衡祖先 g，沿更高孩子找到 p、v",
+            copy: `发现 |balFac(g)| = 2。沿 g 的更高孩子向下走一步得 p，再沿 p 的更高孩子向下走一步得 v。`,
+            formula: `p = tallerChild(g),   v = tallerChild(p)`,
+            layout: layouts[kind],
+            highlightPath: true,
+            showABC: false,
+            codeType: "rotate",
+            codeLine: 1
+          },
+          {
+            meta: m,
+            phase: "步骤 2 · 判定单双旋与类型",
+            title: isDouble
+              ? `g → p → v 呈折线（异侧）⇒ 双旋 · ${m.typeLabel}`
+              : `g → p → v 呈直线（同侧）⇒ 单旋 · ${m.typeLabel}`,
+            copy: isDouble
+              ? `因为 g → p 与 p → v 方向相反（${kind === "LR" ? "先左后右" : "先右后左"}），一次单旋无法把偏深子树提上来，必须执行双旋：${m.opsLabel}。`
+              : `因为 g → p 与 p → v 方向相同（${kind === "LL" ? "连续向左" : "连续向右"}），直接对 g 做一次单旋（${m.opsLabel}）即可复衡！`,
+            formula: `${kind} 型  ⇒  ${m.kindLabel}  ⇒  ${m.opsLabel}`,
+            layout: layouts[kind],
+            highlightPath: true,
+            showABC: false,
+            codeType: "rotate",
+            codeLine: m.codeLine
+          }
+        ];
+
+        if (isDouble) {
+          frames.push({
+            meta: m,
+            phase: "步骤 3 · 传统双旋第 1 步",
+            title: kind === "LR" ? "先对 p 左旋 zag(p)，将 LR 拉直为 LL 型" : "先对 p 右旋 zig(p)，将 RL 拉直为 RR 型",
+            copy: `第一步局部旋转把孙代 v 提到 p 的位置，使折线变成同侧直线（${kind === "LR" ? "LL 型" : "RR 型"}），随后再对 g 做一次单旋即可。`,
+            formula: kind === "LR" ? "LR 型 —[zag(p)]→ LL 型" : "RL 型 —[zig(p)]→ RR 型",
+            layout: midLayouts[kind],
+            highlightPath: true,
+            showABC: false,
+            codeType: "rotate",
+            codeLine: m.codeLine
+          });
+        }
+
+        frames.push(
+          {
+            meta: m,
+            phase: `步骤 ${isDouble ? 4 : 3} · 3+4 重构映射`,
+            title: `按中序重命名：a = ${m.abc.a} < b = ${m.abc.b} < c = ${m.abc.c}`,
+            copy: "跳过繁琐的旋转方向记忆！直接把 g, p, v 按中序次序排为 a < b < c，把它们夹着的四棵子树从左到右排为 T0, T1, T2, T3。",
+            formula: `connect34(${m.abc.a}, ${m.abc.b}, ${m.abc.c}, T0, T1, T2, T3)`,
+            layout: layouts[kind],
+            highlightPath: false,
+            showABC: true,
+            codeType: "connect34",
+            codeLine: 0
+          },
+          {
+            meta: m,
+            phase: `步骤 ${isDouble ? 5 : 4} · 3+4 重构完成`,
+            title: `中间节点 b = ${m.abc.b} 升为新根，全树恢复平衡`,
+            copy: `令 b(${m.abc.b}) 的左右孩子为 a(${m.abc.a})、c(${m.abc.c})，并依次挂接 T0, T1, T2, T3。中序序列严格不变，局部树高复原！`,
+            formula: `中序不变：T0 < ${m.abc.a} < T1 < ${m.abc.b} < T2 < ${m.abc.c} < T3`,
+            layout: finalLayout,
+            highlightPath: false,
+            showABC: true,
+            codeType: "connect34",
+            codeLine: 7
+          }
+        );
+
+        return frames;
+      }
+
+      // Slide 49 classroom exercise: delete 27 from tree 36(27(6), 58(53(40), 64))
+      function buildSlide49Frames() {
+        const m = {
+          title: "课件第 49 页原题实战：删除节点 27",
+          kindLabel: "双旋（2 次）",
+          typeLabel: "RL (zag-zig)",
+          opsLabel: "zig(58) → zag(36)",
+          abc: { a: "36 (g)", b: "53 (v)", c: "58 (p)" },
+          ts: ["T0 = {6}", "T1 = {40}", "T2 = ∅ (空)", "T3 = {64}"],
+          inorder: ["{6}", "36(a)", "{40}", "53(b)", "∅", "58(c)", "{64}"]
+        };
+
+        return [
+          {
+            meta: m,
+            phase: "问题 1 · 初始判定",
+            title: "原树是一棵合法的 AVL 树吗？是的！",
+            copy: "检查每个节点的平衡因子 balFac = h(lc) - h(rc)：6(0)、27(+1)、40(0)、53(+1)、64(0)、58(+1)、36(-1)，全部满足 |balFac| ≤ 1。",
+            formula: "∀ v ∈ Tree, |balFac(v)| ≤ 1  ⇒  是 AVL 树",
+            concrete: {
+              nodes: [
+                { id: "36", label: "36", sub: "bal=-1", x: 350, y: 56, tone: "accent" },
+                { id: "27", label: "27", sub: "待删除", x: 205, y: 142, tone: "orange" },
+                { id: "58", label: "58", sub: "bal=+1", x: 495, y: 142, tone: "accent" },
+                { id: "6", label: "6", sub: "bal=0", x: 130, y: 232, tone: "muted" },
+                { id: "53", label: "53", sub: "bal=+1", x: 420, y: 232, tone: "accent" },
+                { id: "64", label: "64", sub: "bal=0", x: 570, y: 232, tone: "muted" },
+                { id: "40", label: "40", sub: "bal=0", x: 355, y: 318, tone: "muted" }
+              ],
+              edges: [["36", "27"], ["36", "58"], ["27", "6"], ["58", "53"], ["58", "64"], ["53", "40"]]
+            },
+            codeType: "rotate",
+            codeLine: 0
+          },
+          {
+            meta: m,
+            phase: "问题 2 · 删除 27 后失衡",
+            title: "删除 27 后由 6 接替，根节点 36 失衡（bal = -2）",
+            copy: "27 仅有左孩子 6，按 BST 单分支删除规则用 6 顶替 27。此时 36 的左子树高 0、右子树高 2，balFac(36) = 0 - 2 = -2，故 g = 36！",
+            formula: "g = 36 (bal = -2),  p = taller(36) = 58 (右),  v = taller(58) = 53 (左)",
+            concrete: {
+              nodes: [
+                { id: "36", label: "36", sub: "g · bal=-2", x: 350, y: 56, tone: "red" },
+                { id: "6", label: "6", sub: "T0", x: 205, y: 148, tone: "muted" },
+                { id: "58", label: "58", sub: "p (R)", x: 495, y: 148, tone: "orange" },
+                { id: "53", label: "53", sub: "v (L)", x: 415, y: 238, tone: "orange" },
+                { id: "64", label: "64", sub: "T3", x: 575, y: 238, tone: "muted" },
+                { id: "40", label: "40", sub: "T1", x: 345, y: 320, tone: "muted" }
+              ],
+              edges: [["36", "6"], ["36", "58", "hl"], ["58", "53", "hl"], ["58", "64"], ["53", "40"]]
+            },
+            codeType: "rotate",
+            codeLine: 11
+          },
+          {
+            meta: m,
+            phase: "问题 3 · 识别 3+4 映射",
+            title: "RL 型双旋 ⇒ a=36, b=53, c=58；T0={6}, T1={40}, T2=∅, T3={64}",
+            copy: "g→p 向右（36→58），p→v 向左（58→53），方向异侧 ⇒ RL 型双旋！将 36, 58, 53 排序得 a=36, b=53, c=58，四棵子树依次对应 6、40、空树、64。",
+            formula: "connect34(36, 53, 58, {6}, {40}, ∅, {64})",
+            concrete: {
+              nodes: [
+                { id: "36", label: "36", sub: "a (g)", x: 350, y: 56, tone: "red" },
+                { id: "6", label: "6", sub: "T0", x: 205, y: 148, tone: "accent" },
+                { id: "58", label: "58", sub: "c (p)", x: 495, y: 148, tone: "orange" },
+                { id: "53", label: "53", sub: "b (v)", x: 415, y: 238, tone: "green" },
+                { id: "64", label: "64", sub: "T3", x: 575, y: 238, tone: "accent" },
+                { id: "40", label: "40", sub: "T1", x: 345, y: 320, tone: "accent" }
+              ],
+              edges: [["36", "6"], ["36", "58", "hl"], ["58", "53", "hl"], ["58", "64"], ["53", "40"]]
+            },
+            codeType: "connect34",
+            codeLine: 0
+          },
+          {
+            meta: m,
+            phase: "重构完成 · 完美复衡",
+            title: "53 成为新树根，全树恢复 AVL 平衡！",
+            copy: "按 connect34 挂接：b=53 为根，左子 a=36（挂 T0=6、T1=40），右子 c=58（挂 T2=∅、T3=64）。验证中序：6 < 36 < 40 < 53 < 58 < 64，完全不变！",
+            formula: "bal(53) = 0, bal(36) = 0, bal(58) = -1  ⇒  全部平衡！",
+            concrete: {
+              nodes: [
+                { id: "53", label: "53", sub: "新根 b · bal=0", x: 350, y: 74, tone: "green" },
+                { id: "36", label: "36", sub: "a · bal=0", x: 205, y: 176, tone: "accent" },
+                { id: "58", label: "58", sub: "c · bal=-1", x: 495, y: 176, tone: "accent" },
+                { id: "6", label: "6", sub: "T0", x: 125, y: 288, tone: "muted" },
+                { id: "40", label: "40", sub: "T1", x: 285, y: 288, tone: "muted" },
+                { id: "64", label: "64", sub: "T3", x: 575, y: 288, tone: "muted" }
+              ],
+              edges: [["53", "36", "ok"], ["53", "58", "ok"], ["36", "6"], ["36", "40"], ["58", "64"]]
+            },
+            codeType: "connect34",
+            codeLine: 7
+          }
+        ];
+      }
+
+      const TONE_MAP = {
+        red: { stroke: "var(--red)", fill: "var(--red-soft)" },
+        orange: { stroke: "var(--orange)", fill: "var(--orange-soft)" },
+        green: { stroke: "var(--green)", fill: "var(--green-soft)" },
+        accent: { stroke: "var(--accent)", fill: "var(--accent-soft)" },
+        muted: { stroke: "var(--edge-muted)", fill: "var(--surface)" }
+      };
+
+      const svg = document.getElementById("avlSvg");
+      const modeSelect = document.getElementById("modeSelect");
+      const speedSelect = document.getElementById("speedSelect");
+      let mode = "LL";
+
+      function renderConcrete(c) {
+        const byId = Object.fromEntries(c.nodes.map(n => [n.id, n]));
+        let html = "";
+        c.edges.forEach(([u, v, style]) => {
+          const p1 = [byId[u].x, byId[u].y], p2 = [byId[v].x, byId[v].y];
+          const { d } = AppleLab.edgePath(p1, p2, 0, 22, 22);
+          const stroke = style === "hl" ? "var(--orange)" : style === "ok" ? "var(--green)" : "var(--edge-muted)";
+          const sw = style ? 4.2 : 2.4;
+          html += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round"/>`;
+        });
+        c.nodes.forEach(n => {
+          const t = TONE_MAP[n.tone] || TONE_MAP.muted;
+          html += `
+            <g transform="translate(${n.x}, ${n.y})">
+              <circle r="22" fill="var(--surface)"/>
+              <circle r="22" fill="${t.fill}" stroke="${t.stroke}" stroke-width="${n.tone === "muted" ? 2.2 : 3.2}"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="var(--text)">${n.label}</text>
+              <rect x="-34" y="25" width="68" height="17" rx="8.5" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+              <text y="33.5" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="600" fill="var(--text-2)">${n.sub}</text>
+            </g>
+          `;
+        });
+        svg.innerHTML = html;
+      }
+
+      function renderSchematic(frame) {
+        const L = frame.layout;
+        const byId = Object.fromEntries(L.nodes.map(n => [n.id, n]));
+        let html = "";
+
+        // Subtree connections
+        L.subtrees.forEach(st => {
+          const p = byId[st.parent];
+          if (!p) return;
+          const topY = st.y - st.h / 2;
+          const { d } = AppleLab.edgePath([p.x, p.y], [st.x, topY], 0, 2, 22);
+          html += `<path d="${d}" fill="none" stroke="var(--edge-muted)" stroke-width="2.2" stroke-linecap="round"/>`;
+        });
+
+        // Node-to-node edges
+        L.edges.forEach(([u, v, dir]) => {
+          const p1 = [byId[u].x, byId[u].y], p2 = [byId[v].x, byId[v].y];
+          const { d, lx, ly } = AppleLab.edgePath(p1, p2, 0, 22, 22);
+          const stroke = frame.highlightPath ? "var(--orange)" : "var(--green)";
+          html += `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="4.2" stroke-linecap="round"/>`;
+          if (dir) {
+            html += `
+              <g transform="translate(${lx}, ${ly})">
+                <circle r="10" fill="${stroke}"/>
+                <text text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="800" fill="#fff">${dir}</text>
+              </g>
+            `;
+          }
+        });
+
+        // Subtree rounded-triangle / pill blocks
+        L.subtrees.forEach(st => {
+          const h = st.tall ? st.h + 16 : st.h;
+          const topY = st.y - st.h / 2;
+          const botY = topY + h;
+          const w = 26;
+          html += `
+            <g>
+              <path d="M ${st.x} ${topY} L ${st.x - w} ${botY} L ${st.x + w} ${botY} Z"
+                fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+              <text x="${st.x}" y="${topY + h * 0.66}" text-anchor="middle" dominant-baseline="central"
+                font-size="12" font-weight="700" fill="var(--accent)">${st.label}</text>
+              ${st.tall ? `<rect x="${st.x - 18}" y="${botY - 10}" width="36" height="8" rx="4" fill="var(--orange)"/>` : ""}
+            </g>
+          `;
+        });
+
+        // Nodes
+        const abcByRole = { [frame.meta.abc.a]: "a", [frame.meta.abc.b]: "b", [frame.meta.abc.c]: "c" };
+        L.nodes.forEach(n => {
+          const t = TONE_MAP[n.tone] || TONE_MAP.accent;
+          const abcTag = frame.showABC && abcByRole[n.role] ? `${n.label} → ${abcByRole[n.role]}` : n.sub;
+          html += `
+            <g transform="translate(${n.x}, ${n.y})">
+              <circle r="22" fill="var(--surface)"/>
+              <circle r="22" fill="${t.fill}" stroke="${t.stroke}" stroke-width="3.2"/>
+              <text text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="800" fill="var(--text)">${n.label}</text>
+              <rect x="-38" y="25" width="76" height="18" rx="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1"/>
+              <text y="34" text-anchor="middle" dominant-baseline="central" font-size="10.5" font-weight="600" fill="var(--text-2)">${abcTag}</text>
+            </g>
+          `;
+        });
+
+        svg.innerHTML = html;
+      }
+
+      function renderFrame(frame) {
+        const m = frame.meta;
+        document.getElementById("stageTitle").textContent = m.title;
+        document.getElementById("stageSub").textContent = m.typeLabel;
+        document.getElementById("mKind").textContent = m.kindLabel;
+        document.getElementById("mType").textContent = m.typeLabel;
+        document.getElementById("mOps").textContent = m.opsLabel;
+
+        document.getElementById("stepPhase").textContent = frame.phase;
+        document.getElementById("stepTitle").textContent = frame.title;
+        document.getElementById("stepCopy").textContent = frame.copy;
+        const fEl = document.getElementById("stepFormula");
+        if (frame.formula) { fEl.textContent = frame.formula; fEl.hidden = false; }
+        else { fEl.hidden = true; }
+
+        if (frame.concrete) renderConcrete(frame.concrete);
+        else renderSchematic(frame);
+
+        // Inorder strip
+        document.getElementById("inorderStrip").innerHTML = m.inorder.map((tok, i) => {
+          const isNode = i % 2 === 1;
+          return `<span class="chip ${isNode ? "done" : ""}">${tok}</span>`;
+        }).join("");
+
+        // 3+4 mapping table
+        document.getElementById("mapTable").innerHTML = `
+          <table>
+            <thead><tr><th>3+4 角色</th><th>对应节点 / 子树</th><th>重构后位置</th></tr></thead>
+            <tbody>
+              <tr class="hl-done"><td><strong>b（中）</strong></td><td>${m.abc.b}</td><td>新子树根节点</td></tr>
+              <tr><td><strong>a（小）</strong></td><td>${m.abc.a}</td><td>b 的左孩子</td></tr>
+              <tr><td><strong>c（大）</strong></td><td>${m.abc.c}</td><td>b 的右孩子</td></tr>
+              <tr><td><code>T0</code> / <code>T1</code></td><td>${m.ts[0]} 、 ${m.ts[1]}</td><td>a 的左 / 右子树</td></tr>
+              <tr><td><code>T2</code> / <code>T3</code></td><td>${m.ts[2]} 、 ${m.ts[3]}</td><td>c 的左 / 右子树</td></tr>
+            </tbody>
+          </table>
+        `;
+
+        const codeArr = frame.codeType === "connect34" ? CODE_CONNECT34 : CODE_ROTATE;
+        AppleLab.renderCode(document.getElementById("codeBox"), codeArr, frame.codeLine);
+      }
+
+      const player = AppleLab.createPlayer({
+        slider: document.getElementById("progressSlider"),
+        counter: document.getElementById("stepCounter"),
+        btnReset: document.getElementById("btnReset"),
+        btnPrev: document.getElementById("btnPrev"),
+        btnNext: document.getElementById("btnNext"),
+        btnPlay: document.getElementById("btnPlay"),
+        speedSelect,
+        onRender: renderFrame
+      });
+
+      function rebuild() {
+        const frames = mode === "slide49" ? buildSlide49Frames() : buildCaseFrames(mode);
+        player.setFrames(frames);
+      }
+
+      function setMode(nextMode) {
+        mode = nextMode;
+        modeSelect.value = mode;
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+        rebuild();
+      }
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.addEventListener("click", () => setMode(btn.dataset.mode));
+      });
+      modeSelect.addEventListener("change", () => setMode(modeSelect.value));
+
+      rebuild();
+    })();
+  </script>
+</body>
+</html>
