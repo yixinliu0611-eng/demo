@@ -54,17 +54,21 @@
     </nav>
 
     <section class="control-dock">
-      <label>当前演示视角
+      <label>当前演示案例
         <select id="modeSelect">
-          <option value="zig">基本右旋 zig(v) 指针实现（课件第 31 页）</option>
-          <option value="zag">基本左旋 zag(v) 指针实现（课件第 31 页）</option>
-          <option value="LL">LL 型（左-左单旋 · zig-zig）</option>
-          <option value="RR">RR 型（右-右单旋 · zag-zag）</option>
           <option value="LR">LR 型（左-右双旋 · zig-zag）</option>
           <option value="RL">RL 型（右-左双旋 · zag-zig）</option>
+          <option value="LL">LL 型（左-左单旋 · zig-zig）</option>
+          <option value="RR">RR 型（右-右单旋 · zag-zag）</option>
           <option value="slide49">课件第 49 页原题（删除节点 27）</option>
+          <option value="zig">基本右旋 zig(v) 指针实现（课件第 31 页）</option>
+          <option value="zag">基本左旋 zag(v) 指针实现（课件第 31 页）</option>
         </select>
       </label>
+      <div id="methodSwitchWrap" style="display:inline-flex;align-items:center;gap:6px;padding:3px;border-radius:980px;background:var(--pill-bg);border:1px solid var(--glass-border);">
+        <button id="btnViewRot" class="btn compact primary" type="button" data-view="rotation">传统单/双旋演示</button>
+        <button id="btnView34" class="btn compact" type="button" data-view="connect34">3+4 重构演示</button>
+      </div>
       <label>播放速度
         <select id="speedSelect">
           <option value="1800">0.5x 慢速</option>
@@ -421,51 +425,72 @@
         "}"
       ];
 
-      function buildCaseFrames(kind) {
+      function buildCaseFrames(kind, viewMode) {
         const metaMap = {
           LL: {
-            title: "LL 型 · 单旋（zig-zig）与 3+4 重构",
-            kindLabel: "单旋（1 次）",
+            title: viewMode === "rotation" ? "LL 型 · 传统单旋演示：zig(g)" : "LL 型 · 3+4 重构演示（connect34）",
+            kindLabel: viewMode === "rotation" ? "单旋（1 次）" : "3+4 一步重构",
             typeLabel: "LL (zig-zig)",
-            opsLabel: "zig(g) 右旋",
+            opsLabel: viewMode === "rotation" ? "zig(g) 右旋" : "connect34(v, p, g)",
             abc: { a: "v", b: "p", c: "g" },
             ts: ["T0 (v.lc)", "T1 (v.rc)", "T2 (p.rc)", "T3 (g.rc)"],
             inorder: ["T0", "v(a)", "T1", "p(b)", "T2", "g(c)", "T3"],
-            codeLine: 4
+            codeLine: 4,
+            rotRows: [
+              { step: "① 判定方向", op: "g→p(L), p→v(L)", desc: "同侧直线（LL 型），仅需一次右旋" },
+              { step: "② 过继 T2", op: "g->lc = p->rc (T2)", desc: "把 p 的右子树 T2 改挂到 g 的左孩子" },
+              { step: "③ 右旋 zig(g)", op: "p->rc = g; p 升为新根", desc: "g 顺时针下沉为 p 的右孩子，复衡完成" }
+            ]
           },
           RR: {
-            title: "RR 型 · 单旋（zag-zag）与 3+4 重构",
-            kindLabel: "单旋（1 次）",
+            title: viewMode === "rotation" ? "RR 型 · 传统单旋演示：zag(g)" : "RR 型 · 3+4 重构演示（connect34）",
+            kindLabel: viewMode === "rotation" ? "单旋（1 次）" : "3+4 一步重构",
             typeLabel: "RR (zag-zag)",
-            opsLabel: "zag(g) 左旋",
+            opsLabel: viewMode === "rotation" ? "zag(g) 左旋" : "connect34(g, p, v)",
             abc: { a: "g", b: "p", c: "v" },
             ts: ["T0 (g.lc)", "T1 (p.lc)", "T2 (v.lc)", "T3 (v.rc)"],
             inorder: ["T0", "g(a)", "T1", "p(b)", "T2", "v(c)", "T3"],
-            codeLine: 9
+            codeLine: 9,
+            rotRows: [
+              { step: "① 判定方向", op: "g→p(R), p→v(R)", desc: "同侧直线（RR 型），仅需一次左旋" },
+              { step: "② 过继 T1", op: "g->rc = p->lc (T1)", desc: "把 p 的左子树 T1 改挂到 g 的右孩子" },
+              { step: "③ 左旋 zag(g)", op: "p->lc = g; p 升为新根", desc: "g 逆时针下沉为 p 的左孩子，复衡完成" }
+            ]
           },
           LR: {
-            title: "LR 型 · 双旋（zig-zag）与 3+4 重构",
-            kindLabel: "双旋（2 次）",
+            title: viewMode === "rotation" ? "LR 型 · 传统双旋演示：先 zag(p) 再 zig(g)" : "LR 型 · 3+4 重构演示（connect34）",
+            kindLabel: viewMode === "rotation" ? "双旋（2 次）" : "3+4 一步重构",
             typeLabel: "LR (zig-zag)",
-            opsLabel: "zag(p) → zig(g)",
+            opsLabel: viewMode === "rotation" ? "zag(p) → zig(g)" : "connect34(p, v, g)",
             abc: { a: "p", b: "v", c: "g" },
             ts: ["T0 (p.lc)", "T1 (v.lc)", "T2 (v.rc)", "T3 (g.rc)"],
             inorder: ["T0", "p(a)", "T1", "v(b)", "T2", "g(c)", "T3"],
-            codeLine: 6
+            codeLine: 6,
+            rotRows: [
+              { step: "① 判定方向", op: "g→p(L), p→v(R)", desc: "异侧折线（LR 型），必须执行两次单旋" },
+              { step: "② 第 1 旋 zag(p)", op: "p->rc = T1; v->lc = p", desc: "左旋 p 把 v 上提、T1 过继给 p，拉直为 LL 型" },
+              { step: "③ 第 2 旋 zig(g)", op: "g->lc = T2; v->rc = g", desc: "右旋 g 把 v 升为新根、T2 过继给 g，复衡完成" }
+            ]
           },
           RL: {
-            title: "RL 型 · 双旋（zag-zig）与 3+4 重构",
-            kindLabel: "双旋（2 次）",
+            title: viewMode === "rotation" ? "RL 型 · 传统双旋演示：先 zig(p) 再 zag(g)" : "RL 型 · 3+4 重构演示（connect34）",
+            kindLabel: viewMode === "rotation" ? "双旋（2 次）" : "3+4 一步重构",
             typeLabel: "RL (zag-zig)",
-            opsLabel: "zig(p) → zag(g)",
+            opsLabel: viewMode === "rotation" ? "zig(p) → zag(g)" : "connect34(g, v, p)",
             abc: { a: "g", b: "v", c: "p" },
             ts: ["T0 (g.lc)", "T1 (v.lc)", "T2 (v.rc)", "T3 (p.rc)"],
             inorder: ["T0", "g(a)", "T1", "v(b)", "T2", "p(c)", "T3"],
-            codeLine: 11
+            codeLine: 11,
+            rotRows: [
+              { step: "① 判定方向", op: "g→p(R), p→v(L)", desc: "异侧折线（RL 型），必须执行两次单旋" },
+              { step: "② 第 1 旋 zig(p)", op: "p->lc = T2; v->rc = p", desc: "右旋 p 把 v 上提、T2 过继给 p，拉直为 RR 型" },
+              { step: "③ 第 2 旋 zag(g)", op: "g->rc = T1; v->lc = g", desc: "左旋 g 把 v 升为新根、T1 过继给 g，复衡完成" }
+            ]
           }
         };
 
         const m = metaMap[kind];
+        const mForView = viewMode === "rotation" ? { ...m, ptrRows: m.rotRows } : m;
 
         // Node & subtree layouts for each geometry
         const layouts = {
@@ -576,58 +601,102 @@
         };
 
         const isDouble = kind === "LR" || kind === "RL";
-        const frames = [
-          {
-            meta: m,
-            phase: "步骤 1 · 找祖孙三代",
-            title: "定位最低失衡祖先 g，沿更高孩子找到 p、v",
-            copy: `发现 |balFac(g)| = 2。沿 g 的更高孩子向下走一步得 p，再沿 p 的更高孩子向下走一步得 v。`,
-            formula: `p = tallerChild(g),   v = tallerChild(p)`,
-            layout: layouts[kind],
-            highlightPath: true,
-            showABC: false,
-            codeType: "rotate",
-            codeLine: 1
-          },
-          {
-            meta: m,
-            phase: "步骤 2 · 判定单双旋与类型",
-            title: isDouble
-              ? `g → p → v 呈折线（异侧）⇒ 双旋 · ${m.typeLabel}`
-              : `g → p → v 呈直线（同侧）⇒ 单旋 · ${m.typeLabel}`,
-            copy: isDouble
-              ? `因为 g → p 与 p → v 方向相反（${kind === "LR" ? "先左后右" : "先右后左"}），一次单旋无法把偏深子树提上来，必须执行双旋：${m.opsLabel}。`
-              : `因为 g → p 与 p → v 方向相同（${kind === "LL" ? "连续向左" : "连续向右"}），直接对 g 做一次单旋（${m.opsLabel}）即可复衡！`,
-            formula: `${kind} 型  ⇒  ${m.kindLabel}  ⇒  ${m.opsLabel}`,
-            layout: layouts[kind],
-            highlightPath: true,
-            showABC: false,
-            codeType: "rotate",
-            codeLine: m.codeLine
-          }
-        ];
 
-        if (isDouble) {
-          frames.push({
-            meta: m,
-            phase: "步骤 3 · 传统双旋第 1 步",
-            title: kind === "LR" ? "先对 p 左旋 zag(p)，将 LR 拉直为 LL 型" : "先对 p 右旋 zig(p)，将 RL 拉直为 RR 型",
-            copy: `第一步局部旋转把孙代 v 提到 p 的位置，使折线变成同侧直线（${kind === "LR" ? "LL 型" : "RR 型"}），随后再对 g 做一次单旋即可。`,
-            formula: kind === "LR" ? "LR 型 —[zag(p)]→ LL 型" : "RL 型 —[zig(p)]→ RR 型",
-            layout: midLayouts[kind],
-            highlightPath: true,
-            showABC: false,
-            codeType: "rotate",
-            codeLine: m.codeLine
-          });
+        if (viewMode === "rotation") {
+          const rotFrames = [
+            {
+              meta: mForView,
+              phase: "步骤 1 · 定位失衡与判定类型",
+              title: isDouble
+                ? `g → p → v 呈折线（异侧）⇒ 判定为双旋 · ${m.typeLabel}`
+                : `g → p → v 呈直线（同侧）⇒ 判定为单旋 · ${m.typeLabel}`,
+              copy: isDouble
+                ? `发现 |balFac(g)| = 2，沿更高孩子走出 g→p→v 方向相反（${kind === "LR" ? "先左后右" : "先右后左"}），因此需要分两步做两次单旋：${m.opsLabel}。`
+                : `发现 |balFac(g)| = 2，沿更高孩子走出 g→p→v 方向一致（${kind === "LL" ? "左→左" : "右→右"}），只需对 g 执行一次单旋：${m.opsLabel}。`,
+              formula: `${kind} 型  ⇒  ${m.opsLabel}`,
+              layout: layouts[kind],
+              highlightPath: true,
+              showABC: false,
+              codeType: kind === "LL" || kind === "RL" ? "zig" : "zag",
+              codeLine: 1,
+              ptrIdx: 0
+            }
+          ];
+
+          if (isDouble) {
+            rotFrames.push(
+              {
+                meta: mForView,
+                phase: "步骤 2 · 双旋第 1 步（拉直折线）",
+                title: kind === "LR" ? "先对 p 执行左旋 zag(p)，将 LR 拉直为 LL 型" : "先对 p 执行右旋 zig(p)，将 RL 拉直为 RR 型",
+                copy: kind === "LR"
+                  ? "令 p->rc = v->lc (T1) 过继中间子树，再令 v->lc = p。此时 v 上提到 p 的位置，g→v→p 变成左倾直线（LL 型）！"
+                  : "令 p->lc = v->rc (T2) 过继中间子树，再令 v->rc = p。此时 v 上提到 p 的位置，g→v→p 变成右倾直线（RR 型）！",
+                formula: kind === "LR" ? "第 1 旋 zag(p)：p->rc = T1; v->lc = p  (LR → LL)" : "第 1 旋 zig(p)：p->lc = T2; v->rc = p  (RL → RR)",
+                layout: midLayouts[kind],
+                highlightPath: true,
+                showABC: false,
+                codeType: kind === "LR" ? "zag" : "zig",
+                codeLine: 5,
+                ptrIdx: 1
+              },
+              {
+                meta: mForView,
+                phase: "步骤 3 · 双旋第 2 步（最终复衡）",
+                title: kind === "LR" ? "再对 g 执行右旋 zig(g)，v 升为新根！" : "再对 g 执行左旋 zag(g)，v 升为新根！",
+                copy: kind === "LR"
+                  ? "令 g->lc = v->rc (T2) 过继中间子树，再令 v->rc = g，并向上接替 g 的父指针。两次单旋全部完成，全树恢复平衡！"
+                  : "令 g->rc = v->lc (T1) 过继中间子树，再令 v->lc = g，并向上接替 g 的父指针。两次单旋全部完成，全树恢复平衡！",
+                formula: kind === "LR" ? "第 2 旋 zig(g)：g->lc = T2; v->rc = g  ⇒  平衡！" : "第 2 旋 zag(g)：g->rc = T1; v->lc = g  ⇒  平衡！",
+                layout: finalLayout,
+                highlightPath: false,
+                showABC: false,
+                codeType: kind === "LR" ? "zig" : "zag",
+                codeLine: 7,
+                ptrIdx: 2
+              }
+            );
+          } else {
+            rotFrames.push(
+              {
+                meta: mForView,
+                phase: "步骤 2 · 过继中间子树 & 旋转",
+                title: kind === "LL" ? "执行右旋 zig(g)：T2 过继给 g->lc，p 升为新根" : "执行左旋 zag(g)：T1 过继给 g->rc，p 升为新根",
+                copy: kind === "LL"
+                  ? "先将 p->rc (T2) 改挂到 g->lc，再令 p->rc = g、p 接替 g 的父指针，最后依次 updateHeight(g) 与 updateHeight(p)。"
+                  : "先将 p->lc (T1) 改挂到 g->rc，再令 p->lc = g、p 接替 g 的父指针，最后依次 updateHeight(g) 与 updateHeight(p)。",
+                formula: kind === "LL" ? "zig(g)：g->lc = T2; p->rc = g;  ⇒  平衡！" : "zag(g)：g->rc = T1; p->lc = g;  ⇒  平衡！",
+                layout: finalLayout,
+                highlightPath: false,
+                showABC: false,
+                codeType: kind === "LL" ? "zig" : "zag",
+                codeLine: 6,
+                ptrIdx: 2
+              }
+            );
+          }
+          return rotFrames;
         }
 
-        frames.push(
+        // Pure 3+4 restructuring timeline (no intermediate rotation steps)
+        return [
           {
-            meta: m,
-            phase: `步骤 ${isDouble ? 4 : 3} · 3+4 重构映射`,
-            title: `按中序重命名：a = ${m.abc.a} < b = ${m.abc.b} < c = ${m.abc.c}`,
-            copy: "跳过繁琐的旋转方向记忆！直接把 g, p, v 按中序次序排为 a < b < c，把它们夹着的四棵子树从左到右排为 T0, T1, T2, T3。",
+            meta: mForView,
+            phase: "步骤 1 · 锁定 3 个节点与 4 棵子树",
+            title: "找出祖孙三代 g、p、v 与它们夹着的 4 棵子树",
+            copy: "在 3+4 重构视角下，不需要区分“先左旋还是先右旋”！只需沿更高孩子找到 g, p, v 这 3 个节点以及它们两侧和之间的 4 棵子树。",
+            formula: "3 个节点：{ g, p, v }    4 棵子树：{ T0, T1, T2, T3 }",
+            layout: layouts[kind],
+            highlightPath: true,
+            showABC: false,
+            codeType: "rotate",
+            codeLine: m.codeLine
+          },
+          {
+            meta: mForView,
+            phase: "步骤 2 · 按中序重命名（左右不乱）",
+            title: `中序排序：a = ${m.abc.a} < b = ${m.abc.b} < c = ${m.abc.c}`,
+            copy: "把 3 个节点按中序从小到大命名为 a < b < c，把 4 棵子树从左到右命名为 T0 < T1 < T2 < T3，准备直接调用 connect34()。",
             formula: `connect34(${m.abc.a}, ${m.abc.b}, ${m.abc.c}, T0, T1, T2, T3)`,
             layout: layouts[kind],
             highlightPath: false,
@@ -636,10 +705,10 @@
             codeLine: 0
           },
           {
-            meta: m,
-            phase: `步骤 ${isDouble ? 5 : 4} · 3+4 重构完成`,
-            title: `中间节点 b = ${m.abc.b} 升为新根，全树恢复平衡`,
-            copy: `令 b(${m.abc.b}) 的左右孩子为 a(${m.abc.a})、c(${m.abc.c})，并依次挂接 T0, T1, T2, T3。中序序列严格不变，局部树高复原！`,
+            meta: mForView,
+            phase: "步骤 3 · 一步 connect34 复衡完成",
+            title: `中间值 b = ${m.abc.b} 直接升为新根，依次挂接 a、c 与 T0..T3`,
+            copy: `令 b(${m.abc.b}) 的左右孩子为 a(${m.abc.a})、c(${m.abc.c})；a 挂 T0, T1，c 挂 T2, T3。一步到位，无需任何中间旋转态！`,
             formula: `中序不变：T0 < ${m.abc.a} < T1 < ${m.abc.b} < T2 < ${m.abc.c} < T3`,
             layout: finalLayout,
             highlightPath: false,
@@ -647,70 +716,133 @@
             codeType: "connect34",
             codeLine: 7
           }
-        );
-
-        return frames;
+        ];
       }
 
       // Slide 49 classroom exercise: delete 27 from tree 36(27(6), 58(53(40), 64))
-      function buildSlide49Frames() {
+      function buildSlide49Frames(viewMode) {
+        const isRot = viewMode === "rotation";
         const m = {
-          title: "课件第 49 页原题实战：删除节点 27",
-          kindLabel: "双旋（2 次）",
+          title: isRot ? "课件第 49 页原题：传统 RL 双旋（zig(58) → zag(36)）" : "课件第 49 页原题：3+4 重构（connect34）",
+          kindLabel: isRot ? "双旋（2 次）" : "3+4 一步重构",
           typeLabel: "RL (zag-zig)",
-          opsLabel: "zig(58) → zag(36)",
+          opsLabel: isRot ? "zig(58) → zag(36)" : "connect34(36, 53, 58)",
           abc: { a: "36 (g)", b: "53 (v)", c: "58 (p)" },
           ts: ["T0 = {6}", "T1 = {40}", "T2 = ∅ (空)", "T3 = {64}"],
-          inorder: ["{6}", "36(a)", "{40}", "53(b)", "∅", "58(c)", "{64}"]
+          inorder: ["{6}", "36(a)", "{40}", "53(b)", "∅", "58(c)", "{64}"],
+          ptrRows: isRot ? [
+            { step: "① 删除 27", op: "36->lc = 6", desc: "6 顶替 27，导致 balFac(36) = -2（RL 型）" },
+            { step: "② 第 1 旋 zig(58)", op: "58->lc = ∅; 53->rc = 58", desc: "右旋 58 把 53 提上去，化为 RR 型（36→53→58）" },
+            { step: "③ 第 2 旋 zag(36)", op: "36->rc = 40; 53->lc = 36", desc: "左旋 36 把 40 过继给 36->rc，53 升为全树新根！" }
+          ] : null
         };
 
+        const step1 = {
+          meta: m,
+          phase: "问题 1 · 初始判定",
+          title: "原树是一棵合法的 AVL 树吗？是的！",
+          copy: "检查每个节点的平衡因子 balFac = h(lc) - h(rc)：6(0)、27(+1)、40(0)、53(+1)、64(0)、58(+1)、36(-1)，全部满足 |balFac| ≤ 1。",
+          formula: "∀ v ∈ Tree, |balFac(v)| ≤ 1  ⇒  是 AVL 树",
+          concrete: {
+            nodes: [
+              { id: "36", label: "36", sub: "bal=-1", x: 350, y: 56, tone: "accent" },
+              { id: "27", label: "27", sub: "待删除", x: 205, y: 142, tone: "orange" },
+              { id: "58", label: "58", sub: "bal=+1", x: 495, y: 142, tone: "accent" },
+              { id: "6", label: "6", sub: "bal=0", x: 130, y: 232, tone: "muted" },
+              { id: "53", label: "53", sub: "bal=+1", x: 420, y: 232, tone: "accent" },
+              { id: "64", label: "64", sub: "bal=0", x: 570, y: 232, tone: "muted" },
+              { id: "40", label: "40", sub: "bal=0", x: 355, y: 318, tone: "muted" }
+            ],
+            edges: [["36", "27"], ["36", "58"], ["27", "6"], ["58", "53"], ["58", "64"], ["53", "40"]]
+          },
+          codeType: isRot ? "zig" : "rotate",
+          codeLine: 0,
+          ptrIdx: 0
+        };
+
+        const step2 = {
+          meta: m,
+          phase: "问题 2 · 删除 27 后失衡",
+          title: "删除 27 后由 6 接替，根节点 36 失衡（bal = -2，RL 型）",
+          copy: "36 左子树高 0、右子树高 2，g = 36；沿更高孩子得 p = 58（右）、v = 53（左）⇒ 异侧折线 RL 型！",
+          formula: "g = 36 (bal = -2),  p = 58 (R),  v = 53 (L)  ⇒  RL 型",
+          concrete: {
+            nodes: [
+              { id: "36", label: "36", sub: "g · bal=-2", x: 350, y: 56, tone: "red" },
+              { id: "6", label: "6", sub: "T0", x: 205, y: 148, tone: "muted" },
+              { id: "58", label: "58", sub: "p (R)", x: 495, y: 148, tone: "orange" },
+              { id: "53", label: "53", sub: "v (L)", x: 415, y: 238, tone: "orange" },
+              { id: "64", label: "64", sub: "T3", x: 575, y: 238, tone: "muted" },
+              { id: "40", label: "40", sub: "T1", x: 345, y: 320, tone: "muted" }
+            ],
+            edges: [["36", "6"], ["36", "58", "hl"], ["58", "53", "hl"], ["58", "64"], ["53", "40"]]
+          },
+          codeType: isRot ? "zig" : "rotate",
+          codeLine: isRot ? 1 : 11,
+          ptrIdx: 0
+        };
+
+        const stepFinal = {
+          meta: m,
+          phase: isRot ? "第 2 旋 zag(36) 完成 · 全树复衡" : "3+4 重构完成 · 完美复衡",
+          title: "53 成为新树根，全树恢复 AVL 平衡！",
+          copy: isRot
+            ? "对 36 左旋 zag(36)：40 从 53->lc 过继给 36->rc，36 下沉为 53->lc，53 升为全树新根！"
+            : "按 connect34 一步挂接：b=53 为根，左子 a=36（挂 T0=6、T1=40），右子 c=58（挂 T2=∅、T3=64）。",
+          formula: "bal(53) = 0, bal(36) = 0, bal(58) = -1  ⇒  全部平衡！",
+          concrete: {
+            nodes: [
+              { id: "53", label: "53", sub: "新根 b · bal=0", x: 350, y: 74, tone: "green" },
+              { id: "36", label: "36", sub: "a · bal=0", x: 205, y: 176, tone: "accent" },
+              { id: "58", label: "58", sub: "c · bal=-1", x: 495, y: 176, tone: "accent" },
+              { id: "6", label: "6", sub: "T0", x: 125, y: 288, tone: "muted" },
+              { id: "40", label: "40", sub: "T1", x: 285, y: 288, tone: "muted" },
+              { id: "64", label: "64", sub: "T3", x: 575, y: 288, tone: "muted" }
+            ],
+            edges: [["53", "36", "ok"], ["53", "58", "ok"], ["36", "6"], ["36", "40"], ["58", "64"]]
+          },
+          codeType: isRot ? "zag" : "connect34",
+          codeLine: 7,
+          ptrIdx: 2
+        };
+
+        if (isRot) {
+          return [
+            step1,
+            step2,
+            {
+              meta: m,
+              phase: "第 1 旋 · 对 58 右旋 zig(58)",
+              title: "右旋 58：将 53 上提，把 RL 折线拉直为 RR 型（36→53→58）",
+              copy: "53 原无右孩子（T2=∅），右旋 58 后 58 成为 53 的右孩子，36→53→58 变成同侧右倾直线（RR 型）！",
+              formula: "zig(58)：58->lc = ∅;  53->rc = 58  (RL → RR)",
+              concrete: {
+                nodes: [
+                  { id: "36", label: "36", sub: "g · 待左旋", x: 245, y: 58, tone: "red" },
+                  { id: "6", label: "6", sub: "T0", x: 135, y: 152, tone: "muted" },
+                  { id: "53", label: "53", sub: "上提 (R)", x: 375, y: 146, tone: "green" },
+                  { id: "40", label: "40", sub: "T1 (待过继)", x: 290, y: 246, tone: "accent" },
+                  { id: "58", label: "58", sub: "下沉 (R)", x: 495, y: 240, tone: "orange" },
+                  { id: "64", label: "64", sub: "T3", x: 585, y: 320, tone: "muted" }
+                ],
+                edges: [["36", "6"], ["36", "53", "hl"], ["53", "40"], ["53", "58", "hl"], ["58", "64"]]
+              },
+              codeType: "zig",
+              codeLine: 5,
+              ptrIdx: 1
+            },
+            stepFinal
+          ];
+        }
+
         return [
-          {
-            meta: m,
-            phase: "问题 1 · 初始判定",
-            title: "原树是一棵合法的 AVL 树吗？是的！",
-            copy: "检查每个节点的平衡因子 balFac = h(lc) - h(rc)：6(0)、27(+1)、40(0)、53(+1)、64(0)、58(+1)、36(-1)，全部满足 |balFac| ≤ 1。",
-            formula: "∀ v ∈ Tree, |balFac(v)| ≤ 1  ⇒  是 AVL 树",
-            concrete: {
-              nodes: [
-                { id: "36", label: "36", sub: "bal=-1", x: 350, y: 56, tone: "accent" },
-                { id: "27", label: "27", sub: "待删除", x: 205, y: 142, tone: "orange" },
-                { id: "58", label: "58", sub: "bal=+1", x: 495, y: 142, tone: "accent" },
-                { id: "6", label: "6", sub: "bal=0", x: 130, y: 232, tone: "muted" },
-                { id: "53", label: "53", sub: "bal=+1", x: 420, y: 232, tone: "accent" },
-                { id: "64", label: "64", sub: "bal=0", x: 570, y: 232, tone: "muted" },
-                { id: "40", label: "40", sub: "bal=0", x: 355, y: 318, tone: "muted" }
-              ],
-              edges: [["36", "27"], ["36", "58"], ["27", "6"], ["58", "53"], ["58", "64"], ["53", "40"]]
-            },
-            codeType: "rotate",
-            codeLine: 0
-          },
-          {
-            meta: m,
-            phase: "问题 2 · 删除 27 后失衡",
-            title: "删除 27 后由 6 接替，根节点 36 失衡（bal = -2）",
-            copy: "27 仅有左孩子 6，按 BST 单分支删除规则用 6 顶替 27。此时 36 的左子树高 0、右子树高 2，balFac(36) = 0 - 2 = -2，故 g = 36！",
-            formula: "g = 36 (bal = -2),  p = taller(36) = 58 (右),  v = taller(58) = 53 (左)",
-            concrete: {
-              nodes: [
-                { id: "36", label: "36", sub: "g · bal=-2", x: 350, y: 56, tone: "red" },
-                { id: "6", label: "6", sub: "T0", x: 205, y: 148, tone: "muted" },
-                { id: "58", label: "58", sub: "p (R)", x: 495, y: 148, tone: "orange" },
-                { id: "53", label: "53", sub: "v (L)", x: 415, y: 238, tone: "orange" },
-                { id: "64", label: "64", sub: "T3", x: 575, y: 238, tone: "muted" },
-                { id: "40", label: "40", sub: "T1", x: 345, y: 320, tone: "muted" }
-              ],
-              edges: [["36", "6"], ["36", "58", "hl"], ["58", "53", "hl"], ["58", "64"], ["53", "40"]]
-            },
-            codeType: "rotate",
-            codeLine: 11
-          },
+          step1,
+          step2,
           {
             meta: m,
             phase: "问题 3 · 识别 3+4 映射",
-            title: "RL 型双旋 ⇒ a=36, b=53, c=58；T0={6}, T1={40}, T2=∅, T3={64}",
-            copy: "g→p 向右（36→58），p→v 向左（58→53），方向异侧 ⇒ RL 型双旋！将 36, 58, 53 排序得 a=36, b=53, c=58，四棵子树依次对应 6、40、空树、64。",
+            title: "直接按中序映射：a=36, b=53, c=58；T0={6}, T1={40}, T2=∅, T3={64}",
+            copy: "跳过两步旋转！直接把 g(36), p(58), v(53) 排序为 a=36, b=53, c=58，四棵子树依次对应 6、40、空树、64。",
             formula: "connect34(36, 53, 58, {6}, {40}, ∅, {64})",
             concrete: {
               nodes: [
@@ -726,26 +858,7 @@
             codeType: "connect34",
             codeLine: 0
           },
-          {
-            meta: m,
-            phase: "重构完成 · 完美复衡",
-            title: "53 成为新树根，全树恢复 AVL 平衡！",
-            copy: "按 connect34 挂接：b=53 为根，左子 a=36（挂 T0=6、T1=40），右子 c=58（挂 T2=∅、T3=64）。验证中序：6 < 36 < 40 < 53 < 58 < 64，完全不变！",
-            formula: "bal(53) = 0, bal(36) = 0, bal(58) = -1  ⇒  全部平衡！",
-            concrete: {
-              nodes: [
-                { id: "53", label: "53", sub: "新根 b · bal=0", x: 350, y: 74, tone: "green" },
-                { id: "36", label: "36", sub: "a · bal=0", x: 205, y: 176, tone: "accent" },
-                { id: "58", label: "58", sub: "c · bal=-1", x: 495, y: 176, tone: "accent" },
-                { id: "6", label: "6", sub: "T0", x: 125, y: 288, tone: "muted" },
-                { id: "40", label: "40", sub: "T1", x: 285, y: 288, tone: "muted" },
-                { id: "64", label: "64", sub: "T3", x: 575, y: 288, tone: "muted" }
-              ],
-              edges: [["53", "36", "ok"], ["53", "58", "ok"], ["36", "6"], ["36", "40"], ["58", "64"]]
-            },
-            codeType: "connect34",
-            codeLine: 7
-          }
+          stepFinal
         ];
       }
 
@@ -760,7 +873,11 @@
       const svg = document.getElementById("avlSvg");
       const modeSelect = document.getElementById("modeSelect");
       const speedSelect = document.getElementById("speedSelect");
-      let mode = "zig";
+      const methodSwitchWrap = document.getElementById("methodSwitchWrap");
+      const btnViewRot = document.getElementById("btnViewRot");
+      const btnView34 = document.getElementById("btnView34");
+      let mode = "LR";
+      let viewMode = "rotation";
 
       function renderConcrete(c) {
         const byId = Object.fromEntries(c.nodes.map(n => [n.id, n]));
@@ -927,9 +1044,15 @@
       });
 
       function rebuild() {
-        const frames = (mode === "zig" || mode === "zag")
+        const isBasic = mode === "zig" || mode === "zag";
+        methodSwitchWrap.style.display = isBasic ? "none" : "inline-flex";
+        btnViewRot.classList.toggle("primary", viewMode === "rotation");
+        btnView34.classList.toggle("primary", viewMode === "connect34");
+        const frames = isBasic
           ? buildBasicRotationFrames(mode)
-          : mode === "slide49" ? buildSlide49Frames() : buildCaseFrames(mode);
+          : mode === "slide49"
+            ? buildSlide49Frames(viewMode)
+            : buildCaseFrames(mode, viewMode);
         player.setFrames(frames);
       }
 
@@ -940,12 +1063,15 @@
         rebuild();
       }
 
+      btnViewRot.addEventListener("click", () => { viewMode = "rotation"; rebuild(); });
+      btnView34.addEventListener("click", () => { viewMode = "connect34"; rebuild(); });
+
       document.querySelectorAll(".mode-btn").forEach(btn => {
         btn.addEventListener("click", () => setMode(btn.dataset.mode));
       });
       modeSelect.addEventListener("change", () => setMode(modeSelect.value));
 
-      rebuild();
+      setMode("LR");
     })();
   </script>
 </body>
